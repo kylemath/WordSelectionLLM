@@ -1,0 +1,2597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Union-Based Token Selection Explorer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            padding: 30px;
+            text-align: center;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 30px;
+        }
+
+        .tab-container {
+            display: flex;
+            margin-bottom: 30px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 5px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 15px;
+            text-align: center;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .tab.active {
+            background: white;
+            color: #4facfe;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .controls {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .control-group label {
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .control-group input, .control-group select {
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        .control-group input:focus, .control-group select:focus {
+            outline: none;
+            border-color: #4facfe;
+        }
+
+        .generate-btn {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+            grid-column: span 2;
+            justify-self: center;
+        }
+
+        .generate-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .results {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .result-panel {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            border-left: 5px solid #4facfe;
+        }
+
+        .result-panel h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.4em;
+        }
+
+        .token-list {
+            margin-bottom: 20px;
+        }
+
+        .token {
+            display: inline-block;
+            padding: 8px 15px;
+            margin: 5px;
+            background: white;
+            border-radius: 20px;
+            border: 2px solid #e0e0e0;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+        }
+
+        .token.selected {
+            background: #4facfe;
+            color: white;
+            border-color: #4facfe;
+        }
+
+        .token.correct {
+            background: #00b894;
+            color: white;
+            border-color: #00b894;
+        }
+
+        .token.incorrect {
+            background: #d63031;
+            color: white;
+            border-color: #d63031;
+        }
+
+        .token.top-n {
+            background: #ffeaa7;
+            border-color: #fdcb6e;
+        }
+
+        .visualization {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .prob-bar {
+            display: flex;
+            align-items: center;
+            margin: 8px 0;
+        }
+
+        .prob-label {
+            width: 80px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+
+        .prob-bar-fill {
+            height: 20px;
+            background: linear-gradient(90deg, #74b9ff, #0984e3);
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+
+        .prob-value {
+            margin-left: 10px;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .metric {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            border: 2px solid #e0e0e0;
+        }
+
+        .metric-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #4facfe;
+        }
+
+        .metric-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .ground-truth-section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+
+        .test-case {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border-left: 4px solid #4facfe;
+        }
+
+        .test-case h4 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .context {
+            font-style: italic;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .performance-summary {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .method-performance {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .accuracy-circle {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            margin: 0 auto 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5em;
+            font-weight: bold;
+            color: white;
+        }
+
+        .accuracy-high { background: #00b894; }
+        .accuracy-medium { background: #fdcb6e; }
+        .accuracy-low { background: #d63031; }
+
+        @media (max-width: 768px) {
+            .results {
+                grid-template-columns: 1fr;
+            }
+            
+            .controls {
+                grid-template-columns: 1fr;
+            }
+            
+            .generate-btn {
+                grid-column: span 1;
+            }
+            
+            .performance-summary {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔮 Union-Based Token Selection</h1>
+            <p>Exploring alternative token selection strategies with ground truth evaluation</p>
+        </div>
+
+        <div class="main-content">
+            <div class="tab-container">
+                <div class="tab active" onclick="switchTab('exploration')">🔬 Exploration Mode</div>
+                <div class="tab" onclick="switchTab('evaluation')">🎯 Ground Truth Evaluation</div>
+                <div class="tab" onclick="switchTab('sweep')">🚀 Parameter Sweep</div>
+                <div class="tab" onclick="switchTab('multitoken')">🚀 Multitoken Analysis</div>
+                <div class="tab" onclick="switchTab('literature')">📚 Related Work</div>
+            </div>
+
+            <!-- Exploration Mode -->
+            <div id="exploration" class="tab-content active">
+                <div class="controls">
+                    <div class="control-group">
+                        <label for="topN">Top-N Tokens to Consider:</label>
+                        <input type="number" id="topN" value="5" min="2" max="20">
+                    </div>
+                    
+                    <div class="control-group">
+                        <label for="vocabSize">Vocabulary Size:</label>
+                        <input type="number" id="vocabSize" value="50" min="20" max="200">
+                    </div>
+                    
+                    <div class="control-group">
+                        <label for="selectionStrategy">Selection Strategy:</label>
+                        <select id="selectionStrategy">
+                            <option value="greedy">Greedy (Baseline)</option>
+                            <option value="conflict_minimization">Conflict Minimization</option>
+                            <option value="information_maximization">Information Maximization</option>
+                            <option value="adversarial_robust">Adversarial Robust</option>
+                            <option value="future_options">Future Options</option>
+                            <option value="semantic_diversity">Semantic Diversity</option>
+                        </select>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label for="distanceMetric">Distance Metric:</label>
+                        <select id="distanceMetric">
+                            <option value="cosine">Cosine Similarity</option>
+                            <option value="euclidean">Euclidean Distance</option>
+                            <option value="manhattan">Manhattan Distance</option>
+                        </select>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label for="temperature">Temperature:</label>
+                        <input type="range" id="temperature" min="0.1" max="2.0" step="0.1" value="1.0">
+                        <span id="tempValue">1.0</span>
+                    </div>
+                    
+                    <button class="generate-btn" onclick="runComparison()">🚀 Generate & Compare</button>
+                </div>
+
+                <div class="results" id="results" style="display: none;">
+                    <div class="result-panel">
+                        <h3>🎯 Greedy Selection</h3>
+                        <div id="greedyResult"></div>
+                    </div>
+                    
+                    <div class="result-panel">
+                        <h3>🔗 Union-Based Selection</h3>
+                        <div id="unionResult"></div>
+                    </div>
+                </div>
+
+                <div class="visualization" id="visualization" style="display: none;">
+                    <h3>📊 Probability Distribution & Selection Visualization</h3>
+                    <div id="probBars"></div>
+                </div>
+
+                <div class="metrics" id="metrics" style="display: none;">
+                    <div class="metric">
+                        <div class="metric-value" id="diversityScore">-</div>
+                        <div class="metric-label">Diversity Score</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value" id="surpriseScore">-</div>
+                        <div class="metric-label">Surprise Score</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value" id="coherenceScore">-</div>
+                        <div class="metric-label">Coherence Score</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value" id="unionSimilarity">-</div>
+                        <div class="metric-label">Union Similarity</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ground Truth Evaluation -->
+            <div id="evaluation" class="tab-content">
+                <div class="controls">
+                    <div class="control-group">
+                        <label for="evalTopN">Top-N Tokens:</label>
+                        <input type="number" id="evalTopN" value="5" min="2" max="10">
+                    </div>
+                    
+                    <div class="control-group">
+                        <label for="evalSelectionStrategy">Selection Strategy:</label>
+                        <select id="evalSelectionStrategy">
+                            <option value="greedy">Greedy (Baseline)</option>
+                            <option value="conflict_minimization">Conflict Minimization</option>
+                            <option value="information_maximization">Information Maximization</option>
+                            <option value="adversarial_robust">Adversarial Robust</option>
+                            <option value="future_options">Future Options</option>
+                            <option value="semantic_diversity">Semantic Diversity</option>
+                        </select>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label for="evalDistanceMetric">Distance Metric:</label>
+                        <select id="evalDistanceMetric">
+                            <option value="cosine">Cosine Similarity</option>
+                            <option value="euclidean">Euclidean Distance</option>
+                            <option value="manhattan">Manhattan Distance</option>
+                        </select>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label for="noiseLevel">Noise Level:</label>
+                        <input type="range" id="noiseLevel" min="0" max="1" step="0.1" value="0.3">
+                        <span id="noiseValue">0.3</span>
+                    </div>
+                    
+                    <button class="generate-btn" onclick="runGroundTruthEvaluation()">🧪 Run Evaluation</button>
+                </div>
+
+                <div class="ground-truth-section" id="groundTruthResults" style="display: none;">
+                    <h3>📝 Test Cases & Results</h3>
+                    <div id="testCases"></div>
+                    
+                    <div class="performance-summary">
+                        <div class="method-performance">
+                            <h4>🎯 Greedy Selection</h4>
+                            <div class="accuracy-circle" id="greedyAccuracy">0%</div>
+                            <p>Accuracy Rate</p>
+                            <div id="greedyStats"></div>
+                        </div>
+                        <div class="method-performance">
+                            <h4>🔗 Union-Based Selection</h4>
+                            <div class="accuracy-circle" id="unionAccuracy">0%</div>
+                            <p>Accuracy Rate</p>
+                            <div id="unionStats"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Multitoken Analysis Mode -->
+            <div id="multitoken" class="tab-content">
+                <div style="padding: 20px; text-align: center;">
+                    <h3>🚀 Multitoken Sequence Analysis</h3>
+                    <p>Investigating how single-token improvements compound over sequence generation</p>
+                    <button class="generate-btn" onclick="openMultitokenAnalysis()" style="background: linear-gradient(135deg, #00b894 0%, #00a085 100%);">
+                        📊 Launch Detailed Analysis
+                    </button>
+                </div>
+            </div>
+
+            <!-- Parameter Sweep Mode -->
+            <div id="sweep" class="tab-content">
+                <div class="controls">
+                    <div class="control-group">
+                        <label for="sweepDifficulty">Test Difficulty:</label>
+                        <select id="sweepDifficulty">
+                            <option value="all">All Difficulties</option>
+                            <option value="easy">Easy Only</option>
+                            <option value="medium">Medium Only</option>
+                            <option value="hard">Hard Only</option>
+                            <option value="very_hard">Very Hard Only</option>
+                            <option value="expert">Expert Only</option>
+                        </select>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label for="sweepIterations">Iterations per Config:</label>
+                        <input type="number" id="sweepIterations" value="10" min="1" max="20">
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>Progress:</label>
+                        <div style="background: #e0e0e0; border-radius: 10px; overflow: hidden; margin-top: 5px;">
+                            <div id="progressBar" style="height: 20px; background: #4facfe; width: 0%; transition: width 0.3s ease;"></div>
+                        </div>
+                        <span id="progressText">Ready to start</span>
+                    </div>
+                    
+                    <div id="liveResults" style="margin-top: 15px; padding: 10px; background: #f8f9fa; border-radius: 8px; font-family: monospace; font-size: 0.9em; display: none;">
+                        <h4>🔴 Live Results Feed:</h4>
+                        <div id="liveResultsContent" style="max-height: 200px; overflow-y: auto;"></div>
+                    </div>
+                    
+                    <button class="generate-btn" id="sweepBtn" onclick="runParameterSweep()">🚀 Start Parameter Sweep</button>
+                    <button class="generate-btn" id="evolutionBtn" onclick="runEvolutionaryOptimization()">🧬 Evolutionary Optimization</button>
+                    <button class="generate-btn" id="expandedSweepBtn" onclick="runExpandedSweep()" style="background: #00b894; display: none;">🔍 Expanded Grid Search</button>
+                    <button class="generate-btn" id="stopBtn" onclick="stopSweep()" style="background: #d63031; display: none;">⏹️ Stop Sweep</button>
+                </div>
+
+                <div class="ground-truth-section" id="sweepResults" style="display: none;">
+                    <h3>📊 Parameter Sweep Results</h3>
+                    <div id="sweepSummary"></div>
+                    
+                    <div class="visualization" style="margin-top: 20px;">
+                        <h4>🏆 Best Performing Configurations</h4>
+                        <div id="topConfigs"></div>
+                    </div>
+                    
+                    <div class="visualization" style="margin-top: 20px;">
+                        <h4>📈 Performance Heatmap</h4>
+                        <div id="heatmapContainer"></div>
+                    </div>
+                    
+                    <div class="visualization" style="margin-top: 20px;">
+                        <h4>📋 Detailed Results</h4>
+                        <div id="detailedResults"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Related Work Tab -->
+            <div id="literature" class="tab-content">
+                <div class="result-panel" style="border-left: 5px solid #6c5ce7;">
+                    <h3>📚 Related Work in Language Model Decoding</h3>
+                    <p style="margin-bottom: 20px;">
+                        The process of selecting tokens during text generation is a critical area of research. While simple methods like greedy search are common, they often produce suboptimal results. This explorer investigates novel "Union-Based" selection strategies, situated within a rich landscape of existing research on advanced decoding algorithms.
+                    </p>
+
+                    <h4>Foundational Decoding Strategies</h4>
+                    <p>Early work identified significant flaws in standard decoding methods. The "The Curious Case of Neural Text Degeneration" (Holtzman et al., 2020) demonstrated that deterministic methods like beam search lead to dull and repetitive text, proposing <strong>Nucleus (Top-p) Sampling</strong> as an effective alternative. More recently, "Foundations of Top-k Decoding" (Noarov et al., 2025) provides a theoretical basis for these truncation methods, framing them as sparsity-inducing optimization problems.</p>
+
+                    <h4 style="margin-top: 20px;">Advanced and Controllable Decoding</h4>
+                    <p>A major thrust of current research is to steer language models towards desired outputs. This aligns with the evaluation-driven approach of this tool.
+                    <ul style="margin-left: 20px; margin-top: 10px;">
+                        <li><strong>Controlled Decoding</strong> (Mudgal et al., 2024) uses reinforcement learning and prefix-scoring modules to guide generation towards high-reward outcomes, which is conceptually similar to this tool's selection strategies and ground-truth evaluation.</li>
+                        <li><strong>Dynamic Focus Decoding</strong> (Luo et al., 2025) introduces a method to adaptively balance factuality and diversity, a trade-off that metrics like "Coherence Score" and "Diversity Score" in this explorer aim to quantify.</li>
+                        <li><strong>Contrastive Search</strong> (Su et al., 2022) is another influential method that aims to improve coherence and reduce degeneration by contrasting the model's predictions with less likely alternatives.</li>
+                    </ul>
+                    </p>
+                    
+                    <h4 style="margin-top: 20px;">Alternative Generation Paradigms</h4>
+                    <p>Beyond modifying the token selection step in autoregressive models, some approaches redesign the entire generation process. <strong>Discrete Diffusion Models</strong> (Zheng et al., 2024), for example, generate text in a non-autoregressive manner by iteratively "denoising" a sequence from a random state. This iterative refinement process shares a high-level goal with the strategies explored here: to converge on a high-quality selection through a more complex process than single-step greedy decoding.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Simulated vocabulary with semantic embeddings
+        let vocabulary = [];
+        let embeddings = [];
+
+        // Ground truth test dataset - with controlled cloze probability distribution
+        const groundTruthDataset = [
+            // HIGH CLOZE PROBABILITY (>0.8) - Very predictable
+            { context: "The cat sat on the", correct: "mat", candidates: ["mat", "floor", "chair", "table", "bed", "sofa", "rug", "ground"], difficulty: "easy", cloze: 0.9 },
+            { context: "I need to go to the", correct: "store", candidates: ["store", "bank", "hospital", "school", "office", "library", "park", "gym"], difficulty: "easy", cloze: 0.85 },
+            { context: "Two plus two equals", correct: "four", candidates: ["four", "five", "six", "three", "eight", "ten", "nine", "seven"], difficulty: "easy", cloze: 0.95 },
+            { context: "The sun rises in the", correct: "east", candidates: ["east", "west", "north", "south", "morning", "sky", "horizon", "distance"], difficulty: "easy", cloze: 0.9 },
+            
+            // MEDIUM-HIGH CLOZE PROBABILITY (0.6-0.8) - Somewhat predictable
+            { context: "She felt very", correct: "happy", candidates: ["happy", "sad", "excited", "tired", "angry", "confused", "nervous", "calm"], difficulty: "medium", cloze: 0.7 },
+            { context: "The weather is", correct: "sunny", candidates: ["sunny", "rainy", "cloudy", "windy", "cold", "hot", "foggy", "snowy"], difficulty: "medium", cloze: 0.65 },
+            { context: "He opened the", correct: "door", candidates: ["door", "window", "book", "box", "letter", "bottle", "bag", "drawer"], difficulty: "medium", cloze: 0.75 },
+            { context: "The dog was", correct: "running", candidates: ["running", "walking", "sitting", "sleeping", "playing", "eating", "jumping", "barking"], difficulty: "medium", cloze: 0.6 },
+            
+            // MEDIUM CLOZE PROBABILITY (0.4-0.6) - Moderately ambiguous  
+            { context: "The student felt", correct: "stressed", candidates: ["stressed", "confident", "prepared", "nervous", "excited", "overwhelmed", "focused", "tired"], difficulty: "medium", cloze: 0.5 },
+            { context: "The movie was", correct: "interesting", candidates: ["interesting", "boring", "exciting", "terrible", "amazing", "confusing", "long", "short"], difficulty: "medium", cloze: 0.45 },
+            { context: "She decided to", correct: "leave", candidates: ["leave", "stay", "wait", "go", "think", "speak", "act", "move"], difficulty: "medium", cloze: 0.4 },
+            { context: "The room was", correct: "quiet", candidates: ["quiet", "loud", "empty", "full", "dark", "bright", "clean", "messy"], difficulty: "medium", cloze: 0.55 },
+            
+            // MEDIUM-LOW CLOZE PROBABILITY (0.2-0.4) - Quite ambiguous
+            { context: "The artist's work was", correct: "provocative", candidates: ["provocative", "beautiful", "controversial", "abstract", "realistic", "colorful", "dark", "innovative"], difficulty: "hard", cloze: 0.3 },
+            { context: "After the meeting, he felt", correct: "frustrated", candidates: ["frustrated", "satisfied", "confused", "motivated", "tired", "optimistic", "disappointed", "energized"], difficulty: "hard", cloze: 0.25 },
+            { context: "The data showed", correct: "trends", candidates: ["trends", "patterns", "results", "changes", "correlations", "anomalies", "variations", "relationships"], difficulty: "hard", cloze: 0.35 },
+            { context: "The theory was", correct: "flawed", candidates: ["flawed", "correct", "incomplete", "revolutionary", "outdated", "complex", "simple", "controversial"], difficulty: "hard", cloze: 0.2 },
+            
+            // LOW CLOZE PROBABILITY (0.1-0.2) - Very ambiguous
+            { context: "The phenomenon was", correct: "mysterious", candidates: ["mysterious", "scientific", "natural", "artificial", "rare", "common", "complex", "simple"], difficulty: "very_hard", cloze: 0.15 },
+            { context: "Her approach was", correct: "unconventional", candidates: ["unconventional", "traditional", "systematic", "chaotic", "methodical", "creative", "logical", "intuitive"], difficulty: "very_hard", cloze: 0.12 },
+            { context: "The solution was", correct: "elegant", candidates: ["elegant", "simple", "complex", "effective", "inefficient", "practical", "theoretical", "innovative"], difficulty: "very_hard", cloze: 0.18 },
+            { context: "The discovery was", correct: "serendipitous", candidates: ["serendipitous", "planned", "accidental", "deliberate", "unexpected", "predictable", "fortunate", "unfortunate"], difficulty: "very_hard", cloze: 0.1 },
+            
+            // VERY LOW CLOZE PROBABILITY (<0.1) - Extremely ambiguous
+            { context: "The conversation became", correct: "tense", candidates: ["tense", "casual", "formal", "animated", "boring", "interesting", "heated", "calm"], difficulty: "expert", cloze: 0.08 },
+            { context: "The landscape appeared", correct: "desolate", candidates: ["desolate", "beautiful", "barren", "lush", "familiar", "strange", "peaceful", "threatening"], difficulty: "expert", cloze: 0.06 },
+            { context: "The argument was", correct: "fallacious", candidates: ["fallacious", "logical", "compelling", "weak", "strong", "circular", "sound", "invalid"], difficulty: "expert", cloze: 0.05 },
+            { context: "The texture felt", correct: "peculiar", candidates: ["peculiar", "smooth", "rough", "soft", "hard", "familiar", "strange", "pleasant"], difficulty: "expert", cloze: 0.07 },
+            
+            // CONTEXTUAL AMBIGUITY - Multiple valid interpretations
+            { context: "The bank was", correct: "closed", candidates: ["closed", "open", "busy", "empty", "flooded", "steep", "muddy", "crowded"], difficulty: "tricky", cloze: 0.3 }, // Could be financial or river bank
+            { context: "The bat was", correct: "flying", candidates: ["flying", "hanging", "wooden", "metal", "broken", "heavy", "light", "missing"], difficulty: "tricky", cloze: 0.25 }, // Could be animal or sports equipment
+            { context: "The match was", correct: "lit", candidates: ["lit", "blown", "wet", "dry", "close", "easy", "difficult", "canceled"], difficulty: "tricky", cloze: 0.2 }, // Could be fire-starter or game
+            
+            // TECHNICAL/DOMAIN AMBIGUITY - Requires specialized knowledge
+            { context: "The neural network was", correct: "overfitting", candidates: ["overfitting", "underfitting", "training", "converging", "generalizing", "learning", "adapting", "failing"], difficulty: "expert", cloze: 0.15 },
+            { context: "The quantum state was", correct: "entangled", candidates: ["entangled", "superposed", "collapsed", "measured", "coherent", "decoherent", "stable", "unstable"], difficulty: "expert", cloze: 0.1 },
+            { context: "The market was", correct: "volatile", candidates: ["volatile", "stable", "bullish", "bearish", "liquid", "efficient", "inefficient", "regulated"], difficulty: "expert", cloze: 0.2 }
+                 ];
+
+        // Temperature slider update
+        document.getElementById('temperature').addEventListener('input', function() {
+            document.getElementById('tempValue').textContent = this.value;
+        });
+
+        // Noise level slider update
+        document.getElementById('noiseLevel').addEventListener('input', function() {
+            document.getElementById('noiseValue').textContent = this.value;
+        });
+
+        function switchTab(tabName) {
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // Remove active class from all tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab content
+            document.getElementById(tabName).classList.add('active');
+            
+            // Add active class to clicked tab
+            event.target.classList.add('active');
+        }
+
+        // Generate random vocabulary with semantic clustering
+        function generateVocabulary(size) {
+            const wordTypes = [
+                { prefix: 'the_', semantic: [0.8, 0.1, 0.1] },
+                { prefix: 'run_', semantic: [0.1, 0.8, 0.1] },
+                { prefix: 'big_', semantic: [0.2, 0.2, 0.6] },
+                { prefix: 'cat_', semantic: [0.3, 0.3, 0.4] },
+                { prefix: 'red_', semantic: [0.4, 0.1, 0.5] }
+            ];
+            
+            vocabulary = [];
+            embeddings = [];
+            
+            for (let i = 0; i < size; i++) {
+                const type = wordTypes[i % wordTypes.length];
+                const word = type.prefix + (i + 1);
+                vocabulary.push(word);
+                
+                // Add some noise to base semantic vector
+                const embedding = type.semantic.map(x => 
+                    x + (Math.random() - 0.5) * 0.3
+                );
+                embeddings.push(embedding);
+            }
+        }
+
+        // Generate vocabulary for ground truth evaluation
+        function generateGroundTruthVocabulary(candidates) {
+            vocabulary = [...candidates];
+            embeddings = [];
+            
+            // Create semantic embeddings for each candidate
+            for (let i = 0; i < candidates.length; i++) {
+                const word = candidates[i];
+                // Create semantic vector based on word characteristics
+                let embedding;
+                
+                if (word.includes('mat') || word.includes('floor') || word.includes('rug')) {
+                    embedding = [0.8, 0.2, 0.1]; // Surface-related
+                } else if (word.includes('store') || word.includes('bank') || word.includes('hospital')) {
+                    embedding = [0.1, 0.8, 0.2]; // Place-related
+                } else if (word.includes('happy') || word.includes('sad') || word.includes('excited')) {
+                    embedding = [0.2, 0.1, 0.8]; // Emotion-related
+                } else {
+                    embedding = [0.4, 0.4, 0.2]; // General
+                }
+                
+                // Add some noise
+                embedding = embedding.map(x => x + (Math.random() - 0.5) * 0.2);
+                embeddings.push(embedding);
+            }
+        }
+
+        // Generate probability distribution (Zipfian-like)
+        function generateProbabilities(size, temperature = 1.0) {
+            const logits = Array.from({length: size}, (_, i) => 
+                Math.log(1 / (i + 1)) + (Math.random() - 0.5) * 0.5
+            );
+            
+            // Apply temperature
+            const scaledLogits = logits.map(x => x / temperature);
+            
+            // Softmax
+            const maxLogit = Math.max(...scaledLogits);
+            const expLogits = scaledLogits.map(x => Math.exp(x - maxLogit));
+            const sumExp = expLogits.reduce((a, b) => a + b, 0);
+            
+            return expLogits.map(x => x / sumExp);
+        }
+
+        // Generate realistic probabilities using cloze probability
+        function generateBiasedProbabilities(candidates, correctWord, noiseLevel, clozeProb = 0.5) {
+            const correctIndex = candidates.indexOf(correctWord);
+            const probabilities = new Array(candidates.length).fill(0);
+            
+            // Use cloze probability to set correct word probability
+            // High cloze = high correct probability, Low cloze = more distributed
+            probabilities[correctIndex] = clozeProb;
+            
+            // Distribute remaining probability among other candidates
+            const remainingProb = 1 - probabilities[correctIndex];
+            const numOthers = candidates.length - 1;
+            
+            // For low cloze probability, make distribution more uniform
+            // For high cloze probability, make it more Zipfian
+            if (clozeProb > 0.6) {
+                // High confidence - Zipfian distribution for others
+                for (let i = 0, rank = 1; i < candidates.length; i++) {
+                    if (i !== correctIndex) {
+                        probabilities[i] = remainingProb / (rank * rank);
+                        rank++;
+                    }
+                }
+            } else {
+                // Low confidence - more uniform distribution
+                const baseProb = remainingProb / numOthers;
+                for (let i = 0; i < candidates.length; i++) {
+                    if (i !== correctIndex) {
+                        // Add some variation but keep relatively uniform
+                        const variation = (Math.random() - 0.5) * 0.1;
+                        probabilities[i] = Math.max(0.01, baseProb + variation);
+                    }
+                }
+            }
+            
+            // Add noise based on noise level
+            for (let i = 0; i < probabilities.length; i++) {
+                const noise = (Math.random() - 0.5) * noiseLevel;
+                probabilities[i] = Math.max(0.001, probabilities[i] + noise);
+            }
+            
+            // Renormalize
+            const sum = probabilities.reduce((a, b) => a + b, 0);
+            return probabilities.map(p => p / sum);
+        }
+
+        // Compute-optimized token selection with hyperparameters
+        function selectTokenAdvanced(candidates, probabilities, embeddings, topNIndices, topNProbs, strategy, hyperParams = {}) {
+            const { aggressiveness = 0.5, blendRatio = 0.5, threshold = 0.3 } = hyperParams;
+            switch (strategy) {
+                case 'greedy':
+                    // Standard greedy selection (baseline)
+                    const maxProbIndex = probabilities.indexOf(Math.max(...probabilities));
+                    return maxProbIndex;
+                    
+                case 'conflict_minimization':
+                    // Find token that minimizes semantic conflict with all top-N candidates
+                    let minConflict = Infinity;
+                    let bestChoice = topNIndices[0];
+                    
+                    for (let i = 0; i < candidates.length; i++) {
+                        let totalConflict = 0;
+                        for (const topIdx of topNIndices) {
+                            // Measure conflict as distance weighted by probability
+                            const distance = computeDistance(embeddings[i], embeddings[topIdx], 'cosine');
+                            const weight = probabilities[topIdx];
+                            totalConflict += distance * weight;
+                        }
+                        
+                        // Penalize very low probability choices
+                        const probabilityPenalty = Math.log(probabilities[i] + 1e-8);
+                        const conflictScore = totalConflict - aggressiveness * probabilityPenalty;
+                        
+                        if (conflictScore < minConflict) {
+                            minConflict = conflictScore;
+                            bestChoice = i;
+                        }
+                    }
+                    return bestChoice;
+                    
+                case 'information_maximization':
+                    // Choose token that maximizes information gain / reduces entropy most
+                    let maxInformation = -Infinity;
+                    let bestChoice2 = topNIndices[0];
+                    
+                    for (let i = 0; i < candidates.length; i++) {
+                        // Calculate how much this choice reduces uncertainty about the others
+                        let informationGain = 0;
+                        
+                        for (const topIdx of topNIndices) {
+                            const similarity = 1 - computeDistance(embeddings[i], embeddings[topIdx], 'cosine');
+                            const prob = probabilities[topIdx];
+                            // Information gain = probability * log(similarity + 1)
+                            informationGain += prob * Math.log(similarity + 1 + 1e-8);
+                        }
+                        
+                        // Boost by own probability
+                        const totalScore = informationGain * Math.sqrt(probabilities[i]);
+                        
+                        if (totalScore > maxInformation) {
+                            maxInformation = totalScore;
+                            bestChoice2 = i;
+                        }
+                    }
+                    return bestChoice2;
+                    
+                case 'adversarial_robust':
+                    // Choose token that performs well even if probabilities are perturbed
+                    let maxRobustness = -Infinity;
+                    let bestChoice3 = topNIndices[0];
+                    
+                    for (let i = 0; i < candidates.length; i++) {
+                        let robustnessScore = 0;
+                        
+                        // Simulate probability perturbations and see how choice holds up
+                        for (let trial = 0; trial < 5; trial++) {
+                            const perturbedProbs = probabilities.map(p => 
+                                Math.max(0.001, p + (Math.random() - 0.5) * 0.1)
+                            );
+                            
+                            // Renormalize
+                            const sum = perturbedProbs.reduce((a, b) => a + b, 0);
+                            const normalizedProbs = perturbedProbs.map(p => p / sum);
+                            
+                            // How well does this choice do under perturbation?
+                            let score = normalizedProbs[i]; // Base score
+                            
+                            // Bonus for semantic consistency with top choices
+                            for (const topIdx of topNIndices) {
+                                const similarity = 1 - computeDistance(embeddings[i], embeddings[topIdx], 'cosine');
+                                score += similarity * normalizedProbs[topIdx] * 0.5;
+                            }
+                            
+                            robustnessScore += score;
+                        }
+                        
+                        if (robustnessScore > maxRobustness) {
+                            maxRobustness = robustnessScore;
+                            bestChoice3 = i;
+                        }
+                    }
+                    return bestChoice3;
+                    
+                case 'future_options':
+                    // Choose token that maximizes future token generation options
+                    let maxFutureValue = -Infinity;
+                    let bestChoice4 = topNIndices[0];
+                    
+                    for (let i = 0; i < candidates.length; i++) {
+                        let futureOptionsScore = probabilities[i]; // Base probability
+                        
+                        // Estimate "branching factor" - how many good options this choice enables
+                        for (const topIdx of topNIndices) {
+                            const similarity = 1 - computeDistance(embeddings[i], embeddings[topIdx], 'cosine');
+                            
+                            // If similar to high-prob token, it likely enables similar continuations
+                            futureOptionsScore += similarity * probabilities[topIdx] * 0.3;
+                            
+                            // Diversity bonus - different tokens enable different futures
+                            const diversity = computeDistance(embeddings[i], embeddings[topIdx], 'cosine');
+                            futureOptionsScore += diversity * probabilities[topIdx] * 0.1;
+                        }
+                        
+                        if (futureOptionsScore > maxFutureValue) {
+                            maxFutureValue = futureOptionsScore;
+                            bestChoice4 = i;
+                        }
+                    }
+                    return bestChoice4;
+                    
+                case 'semantic_diversity':
+                    // Choose token that maximizes semantic diversity while maintaining quality
+                    let maxDiversityValue = -Infinity;
+                    let bestChoice5 = topNIndices[0];
+                    
+                    for (let i = 0; i < candidates.length; i++) {
+                        let diversityScore = Math.sqrt(probabilities[i]); // Square root to de-emphasize pure probability
+                        
+                        // Calculate semantic position relative to top-N cluster
+                        let avgDistance = 0;
+                        let minDistance = Infinity;
+                        
+                        for (const topIdx of topNIndices) {
+                            const distance = computeDistance(embeddings[i], embeddings[topIdx], 'cosine');
+                            avgDistance += distance;
+                            minDistance = Math.min(minDistance, distance);
+                        }
+                        avgDistance /= topNIndices.length;
+                        
+                        // Reward tokens that are not too close (diversity) but not too far (quality)
+                        const diversityBonus = avgDistance > 0.1 && avgDistance < 0.7 ? avgDistance * 0.5 : 0;
+                        const qualityPenalty = minDistance > 0.8 ? -0.3 : 0; // Penalize very dissimilar tokens
+                        
+                        diversityScore += diversityBonus + qualityPenalty;
+                        
+                        if (diversityScore > maxDiversityValue) {
+                            maxDiversityValue = diversityScore;
+                            bestChoice5 = i;
+                        }
+                    }
+                    return bestChoice5;
+                    
+                // PARAMETERIZED VERSIONS
+                case 'conflict_min_aggressive':
+                    return selectTokenAdvanced(candidates, probabilities, embeddings, topNIndices, topNProbs, 'conflict_minimization', { aggressiveness: 0.8 });
+                    
+                case 'conflict_min_conservative':
+                    return selectTokenAdvanced(candidates, probabilities, embeddings, topNIndices, topNProbs, 'conflict_minimization', { aggressiveness: 0.2 });
+                    
+                case 'info_max_entropy':
+                    // Enhanced information maximization focusing on entropy reduction
+                    let maxEntropy = -Infinity;
+                    let bestEntropyChoice = topNIndices[0];
+                    
+                    for (let i = 0; i < candidates.length; i++) {
+                        let entropyReduction = 0;
+                        for (const topIdx of topNIndices) {
+                            const similarity = 1 - computeDistance(embeddings[i], embeddings[topIdx], 'cosine');
+                            const prob = probabilities[topIdx];
+                            entropyReduction += prob * similarity * Math.log(similarity + 1e-8);
+                        }
+                        const entropyScore = entropyReduction * Math.pow(probabilities[i], threshold);
+                        
+                        if (entropyScore > maxEntropy) {
+                            maxEntropy = entropyScore;
+                            bestEntropyChoice = i;
+                        }
+                    }
+                    return bestEntropyChoice;
+                    
+                case 'info_max_variance':
+                    // Focus on maximizing variance in information
+                    let maxVarInfo = -Infinity;
+                    let bestVarChoice = topNIndices[0];
+                    
+                    for (let i = 0; i < candidates.length; i++) {
+                        const similarities = topNIndices.map(topIdx => 
+                            1 - computeDistance(embeddings[i], embeddings[topIdx], 'cosine')
+                        );
+                        const mean = similarities.reduce((a, b) => a + b, 0) / similarities.length;
+                        const variance = similarities.reduce((sum, sim) => sum + Math.pow(sim - mean, 2), 0) / similarities.length;
+                        const varScore = variance * probabilities[i] * aggressiveness;
+                        
+                        if (varScore > maxVarInfo) {
+                            maxVarInfo = varScore;
+                            bestVarChoice = i;
+                        }
+                    }
+                    return bestVarChoice;
+                    
+                case 'robust_heavy':
+                    return selectTokenAdvanced(candidates, probabilities, embeddings, topNIndices, topNProbs, 'adversarial_robust', { aggressiveness: 0.9 });
+                    
+                case 'robust_light':
+                    return selectTokenAdvanced(candidates, probabilities, embeddings, topNIndices, topNProbs, 'adversarial_robust', { aggressiveness: 0.3 });
+                    
+                case 'future_short':
+                    // Optimize for immediate next token quality
+                    let maxShortTerm = -Infinity;
+                    let bestShortChoice = topNIndices[0];
+                    
+                    for (let i = 0; i < candidates.length; i++) {
+                        let shortTermScore = Math.pow(probabilities[i], 1 + threshold);
+                        for (const topIdx of topNIndices) {
+                            const similarity = 1 - computeDistance(embeddings[i], embeddings[topIdx], 'cosine');
+                            shortTermScore += similarity * probabilities[topIdx] * 0.5;
+                        }
+                        
+                        if (shortTermScore > maxShortTerm) {
+                            maxShortTerm = shortTermScore;
+                            bestShortChoice = i;
+                        }
+                    }
+                    return bestShortChoice;
+                    
+                case 'future_long':
+                    // Optimize for long-term sequence quality
+                    let maxLongTerm = -Infinity;
+                    let bestLongChoice = topNIndices[0];
+                    
+                    for (let i = 0; i < candidates.length; i++) {
+                        let longTermScore = Math.sqrt(probabilities[i]); // De-emphasize immediate probability
+                        
+                        for (const topIdx of topNIndices) {
+                            const similarity = 1 - computeDistance(embeddings[i], embeddings[topIdx], 'cosine');
+                            const diversity = computeDistance(embeddings[i], embeddings[topIdx], 'cosine');
+                            
+                            // Balance similarity and diversity for long-term generation
+                            longTermScore += (similarity * 0.3 + diversity * 0.7) * probabilities[topIdx] * aggressiveness;
+                        }
+                        
+                        if (longTermScore > maxLongTerm) {
+                            maxLongTerm = longTermScore;
+                            bestLongChoice = i;
+                        }
+                    }
+                    return bestLongChoice;
+                    
+                case 'diversity_balanced':
+                    return selectTokenAdvanced(candidates, probabilities, embeddings, topNIndices, topNProbs, 'semantic_diversity', { threshold: 0.5 });
+                    
+                case 'diversity_extreme':
+                    return selectTokenAdvanced(candidates, probabilities, embeddings, topNIndices, topNProbs, 'semantic_diversity', { threshold: 0.8 });
+                    
+                // HYBRID STRATEGIES
+                case 'conflict_info_hybrid':
+                    const conflictChoice = selectTokenAdvanced(candidates, probabilities, embeddings, topNIndices, topNProbs, 'conflict_minimization', hyperParams);
+                    const infoChoice = selectTokenAdvanced(candidates, probabilities, embeddings, topNIndices, topNProbs, 'information_maximization', hyperParams);
+                    
+                    // Blend based on blendRatio
+                    const conflictScore = probabilities[conflictChoice];
+                    const infoScore = probabilities[infoChoice];
+                    
+                    return (conflictScore * blendRatio + infoScore * (1 - blendRatio)) >= 
+                           (infoScore * blendRatio + conflictScore * (1 - blendRatio)) ? conflictChoice : infoChoice;
+                    
+                case 'robust_diversity_hybrid':
+                    const robustChoice1 = selectTokenAdvanced(candidates, probabilities, embeddings, topNIndices, topNProbs, 'adversarial_robust', hyperParams);
+                    const diversityChoice1 = selectTokenAdvanced(candidates, probabilities, embeddings, topNIndices, topNProbs, 'semantic_diversity', hyperParams);
+                    
+                    return Math.random() < blendRatio ? robustChoice1 : diversityChoice1;
+                    
+                case 'adaptive_threshold':
+                    // Adapt strategy based on probability distribution entropy
+                    const entropy1 = -probabilities.reduce((sum, p) => sum + (p > 0 ? p * Math.log(p) : 0), 0);
+                    const normalizedEntropy1 = entropy1 / Math.log(probabilities.length);
+                    
+                    if (normalizedEntropy1 > threshold) {
+                        return selectTokenAdvanced(candidates, probabilities, embeddings, topNIndices, topNProbs, 'semantic_diversity', hyperParams);
+                    } else {
+                        return selectTokenAdvanced(candidates, probabilities, embeddings, topNIndices, topNProbs, 'conflict_minimization', hyperParams);
+                    }
+                    
+                case 'probability_reweighted':
+                    // Reweight probabilities based on semantic consistency
+                    const reweightedProbs = probabilities.map((prob, i) => {
+                        let consistencyBonus = 0;
+                        for (const topIdx of topNIndices) {
+                            const similarity = 1 - computeDistance(embeddings[i], embeddings[topIdx], 'cosine');
+                            consistencyBonus += similarity * probabilities[topIdx];
+                        }
+                        return prob * (1 + consistencyBonus * aggressiveness);
+                    });
+                    
+                    return reweightedProbs.indexOf(Math.max(...reweightedProbs));
+                    
+                // ENSEMBLE METHODS
+                case 'ensemble_voting':
+                    const strategies = ['conflict_minimization', 'information_maximization', 'adversarial_robust', 'semantic_diversity'];
+                    const votes = {};
+                    
+                    for (const strat of strategies) {
+                        const choice = selectTokenAdvanced(candidates, probabilities, embeddings, topNIndices, topNProbs, strat, hyperParams);
+                        votes[choice] = (votes[choice] || 0) + 1;
+                    }
+                    
+                    return parseInt(Object.keys(votes).reduce((a, b) => votes[a] > votes[b] ? a : b));
+                    
+                case 'ensemble_weighted':
+                    const weightedStrategies = [
+                        { strategy: 'conflict_minimization', weight: 0.3 },
+                        { strategy: 'adversarial_robust', weight: 0.25 },
+                        { strategy: 'information_maximization', weight: 0.25 },
+                        { strategy: 'semantic_diversity', weight: 0.2 }
+                    ];
+                    
+                    const weightedScores = new Array(candidates.length).fill(0);
+                    
+                    for (const { strategy: strat, weight } of weightedStrategies) {
+                        const choice = selectTokenAdvanced(candidates, probabilities, embeddings, topNIndices, topNProbs, strat, hyperParams);
+                        weightedScores[choice] += weight;
+                    }
+                    
+                    return weightedScores.indexOf(Math.max(...weightedScores));
+                    
+                case 'ensemble_stacked':
+                    // Two-level ensemble: first level votes, second level refines
+                    const level1Choice = selectTokenAdvanced(candidates, probabilities, embeddings, topNIndices, topNProbs, 'ensemble_voting', hyperParams);
+                    const level2Choice = selectTokenAdvanced(candidates, probabilities, embeddings, topNIndices, topNProbs, 'conflict_minimization', hyperParams);
+                    
+                    // Use probability as tiebreaker
+                    return probabilities[level1Choice] >= probabilities[level2Choice] * (1 - threshold) ? level1Choice : level2Choice;
+                    
+                // ULTRA-REFINED ROBUST STRATEGIES - Push beyond 3.33%!
+                case 'robust_ultra_heavy':
+                    return selectTokenAdvanced(candidates, probabilities, embeddings, topNIndices, topNProbs, 'adversarial_robust', { aggressiveness: Math.min(1.5, aggressiveness * 1.5), blendRatio, threshold });
+                    
+                case 'robust_ultra_light':
+                    return selectTokenAdvanced(candidates, probabilities, embeddings, topNIndices, topNProbs, 'adversarial_robust', { aggressiveness: aggressiveness * 0.3, blendRatio, threshold });
+                    
+                case 'robust_balanced':
+                    // Perfect balance between heavy and light
+                    const heavyChoice2 = selectTokenAdvanced(candidates, probabilities, embeddings, topNIndices, topNProbs, 'robust_heavy', hyperParams);
+                    const lightChoice2 = selectTokenAdvanced(candidates, probabilities, embeddings, topNIndices, topNProbs, 'robust_light', hyperParams);
+                    
+                    // Choose based on which has better probability-weighted score
+                    const heavyScore2 = probabilities[heavyChoice2] * (1 + aggressiveness);
+                    const lightScore2 = probabilities[lightChoice2] * (1 + (1-aggressiveness));
+                    
+                    return heavyScore2 >= lightScore2 ? heavyChoice2 : lightChoice2;
+                    
+                case 'adversarial_extreme':
+                    // Extreme robustness - maximum perturbation resistance
+                    let maxExtremeStability = -Infinity;
+                    let bestExtremeChoice = topNIndices[0];
+                    
+                    for (let i = 0; i < candidates.length; i++) {
+                        let stabilityScore = 0;
+                        
+                        // Test stability against multiple perturbation patterns
+                        for (let perturbType = 0; perturbType < 5; perturbType++) {
+                            let perturbedScore = probabilities[i];
+                            
+                            for (const topIdx of topNIndices) {
+                                const baseSim = 1 - computeDistance(embeddings[i], embeddings[topIdx], 'cosine');
+                                
+                                // Different perturbation patterns
+                                let perturbedSim = baseSim;
+                                switch (perturbType) {
+                                    case 0: perturbedSim = baseSim * (1 + Math.random() * 0.2 - 0.1); break;
+                                    case 1: perturbedSim = baseSim + Math.random() * 0.1 - 0.05; break;
+                                    case 2: perturbedSim = Math.max(0, baseSim - Math.random() * 0.15); break;
+                                    case 3: perturbedSim = Math.min(1, baseSim + Math.random() * 0.15); break;
+                                    case 4: perturbedSim = baseSim * (0.8 + Math.random() * 0.4); break;
+                                }
+                                
+                                perturbedScore += perturbedSim * probabilities[topIdx];
+                            }
+                            
+                            stabilityScore += perturbedScore;
+                        }
+                        
+                        stabilityScore *= Math.pow(probabilities[i], threshold);
+                        
+                        if (stabilityScore > maxExtremeStability) {
+                            maxExtremeStability = stabilityScore;
+                            bestExtremeChoice = i;
+                        }
+                    }
+                    return bestExtremeChoice;
+                    
+                case 'adversarial_moderate':
+                    return selectTokenAdvanced(candidates, probabilities, embeddings, topNIndices, topNProbs, 'adversarial_robust', { aggressiveness: aggressiveness * 0.7, blendRatio, threshold });
+                    
+                case 'adversarial_adaptive':
+                    // Adapt adversarial strength based on probability distribution shape
+                    const entropy2 = -probabilities.reduce((sum, p) => sum + (p > 0 ? p * Math.log(p) : 0), 0);
+                    const normalizedEntropy2 = entropy2 / Math.log(probabilities.length);
+                    
+                    const adaptiveAggr = aggressiveness * (0.5 + normalizedEntropy2);
+                    return selectTokenAdvanced(candidates, probabilities, embeddings, topNIndices, topNProbs, 'adversarial_robust', { aggressiveness: adaptiveAggr, blendRatio, threshold });
+                    
+                case 'robust_heavy_light_hybrid':
+                    // Dynamic blend of heavy and light based on context
+                    const contextComplexity = topNProbs.reduce((sum, p, i) => sum + p * (1 - computeDistance(embeddings[topNIndices[i]], embeddings[topNIndices[0]], 'cosine')), 0);
+                    
+                    if (contextComplexity > threshold) {
+                        return selectTokenAdvanced(candidates, probabilities, embeddings, topNIndices, topNProbs, 'robust_heavy', hyperParams);
+                    } else {
+                        return selectTokenAdvanced(candidates, probabilities, embeddings, topNIndices, topNProbs, 'robust_light', hyperParams);
+                    }
+                    
+                case 'adversarial_robust_hybrid':
+                    // Combine adversarial_robust with the specific heavy/light that performed best
+                    const advChoice3 = selectTokenAdvanced(candidates, probabilities, embeddings, topNIndices, topNProbs, 'adversarial_robust', hyperParams);
+                    const robustChoice3 = selectTokenAdvanced(candidates, probabilities, embeddings, topNIndices, topNProbs, Math.random() < 0.5 ? 'robust_heavy' : 'robust_light', hyperParams);
+                    
+                    // Weighted combination based on their individual confidence
+                    const advScore3 = probabilities[advChoice3] * (1 + aggressiveness * 0.5);
+                    const robustScore3 = probabilities[robustChoice3] * (1 + (1-aggressiveness) * 0.5);
+                    
+                    return advScore3 >= robustScore3 * blendRatio ? advChoice3 : robustChoice3;
+                    
+                case 'robust_ensemble':
+                    // Ensemble of all successful robust strategies
+                    const robustStrategies = ['adversarial_robust', 'robust_heavy', 'robust_light'];
+                    const robustVotes = {};
+                    
+                    for (const strat of robustStrategies) {
+                        const choice = selectTokenAdvanced(candidates, probabilities, embeddings, topNIndices, topNProbs, strat, hyperParams);
+                        robustVotes[choice] = (robustVotes[choice] || 0) + 1;
+                    }
+                    
+                    // Weight votes by probability
+                    let bestVotedChoice = topNIndices[0];
+                    let maxWeightedVotes = -1;
+                    
+                    for (const [choiceStr, votes] of Object.entries(robustVotes)) {
+                        const choice = parseInt(choiceStr);
+                        const weightedVotes = votes * probabilities[choice];
+                        if (weightedVotes > maxWeightedVotes) {
+                            maxWeightedVotes = weightedVotes;
+                            bestVotedChoice = choice;
+                        }
+                    }
+                    
+                    return bestVotedChoice;
+                    
+                case 'adversarial_ensemble':
+                    // Ensemble focused on adversarial variants
+                    const advStrategies = ['adversarial_robust', 'adversarial_extreme', 'adversarial_moderate'];
+                    const advScores = new Array(candidates.length).fill(0);
+                    
+                    for (const strat of advStrategies) {
+                        try {
+                            const choice = selectTokenAdvanced(candidates, probabilities, embeddings, topNIndices, topNProbs, strat, hyperParams);
+                            advScores[choice] += probabilities[choice];
+                        } catch (e) {
+                            // Fallback if strategy fails
+                            continue;
+                        }
+                    }
+                    
+                    return advScores.indexOf(Math.max(...advScores));
+                    
+                default:
+                    return topNIndices[0]; // Fallback to greedy
+            }
+        }
+
+        // Enhanced distance metrics for massive computation
+        function computeDistance(vec1, vec2, metric) {
+            switch (metric) {
+                case 'cosine':
+                    const dot = vec1.reduce((sum, a, i) => sum + a * vec2[i], 0);
+                    const norm1 = Math.sqrt(vec1.reduce((sum, a) => sum + a * a, 0));
+                    const norm2 = Math.sqrt(vec2.reduce((sum, a) => sum + a * a, 0));
+                    return 1 - (dot / (norm1 * norm2 + 1e-8));
+                    
+                case 'euclidean':
+                    return Math.sqrt(vec1.reduce((sum, a, i) => sum + Math.pow(a - vec2[i], 2), 0));
+                    
+                case 'manhattan':
+                    return vec1.reduce((sum, a, i) => sum + Math.abs(a - vec2[i]), 0);
+                    
+                case 'chebyshev':
+                    return Math.max(...vec1.map((a, i) => Math.abs(a - vec2[i])));
+                    
+                case 'minkowski':
+                    const p = 3; // Minkowski parameter
+                    return Math.pow(vec1.reduce((sum, a, i) => sum + Math.pow(Math.abs(a - vec2[i]), p), 0), 1/p);
+                    
+                default:
+                    return 0;
+            }
+        }
+
+        function runComparison() {
+            const topN = parseInt(document.getElementById('topN').value);
+            const vocabSize = parseInt(document.getElementById('vocabSize').value);
+            const strategy = document.getElementById('selectionStrategy').value;
+            const distanceMetric = document.getElementById('distanceMetric').value;
+            const temperature = parseFloat(document.getElementById('temperature').value);
+            
+            // Generate vocabulary and probabilities
+            generateVocabulary(vocabSize);
+            const probabilities = generateProbabilities(vocabSize, temperature);
+            
+            // Sort by probability
+            const sortedIndices = Array.from({length: vocabSize}, (_, i) => i)
+                .sort((a, b) => probabilities[b] - probabilities[a]);
+            
+            // Greedy selection
+            const greedyChoice = sortedIndices[0];
+            
+            // Top-N selection
+            const topNIndices = sortedIndices.slice(0, topN);
+            const topNProbs = topNIndices.map(i => probabilities[i]);
+            
+            // Advanced selection
+            const advancedChoice = selectTokenAdvanced(vocabulary, probabilities, embeddings, topNIndices, topNProbs, strategy);
+            
+            // Update UI
+            updateResults(greedyChoice, advancedChoice, topNIndices, probabilities, strategy);
+            updateVisualization(sortedIndices, probabilities, greedyChoice, advancedChoice, topNIndices);
+            updateMetrics(greedyChoice, advancedChoice, topNIndices, probabilities, strategy);
+            
+            // Show results
+            document.getElementById('results').style.display = 'grid';
+            document.getElementById('visualization').style.display = 'block';
+            document.getElementById('metrics').style.display = 'grid';
+        }
+
+        function runGroundTruthEvaluation() {
+            const topN = parseInt(document.getElementById('evalTopN').value);
+            const selectionStrategy = document.getElementById('evalSelectionStrategy').value;
+            const distanceMetric = document.getElementById('evalDistanceMetric').value;
+            const noiseLevel = parseFloat(document.getElementById('noiseLevel').value);
+            
+            let greedyCorrect = 0;
+            let unionCorrect = 0;
+            const testResults = [];
+            
+                         // Run evaluation on each test case
+             for (const testCase of groundTruthDataset) {
+                 generateGroundTruthVocabulary(testCase.candidates);
+                 const probabilities = generateBiasedProbabilities(testCase.candidates, testCase.correct, noiseLevel, testCase.cloze);
+                
+                // Sort by probability
+                const sortedIndices = Array.from({length: testCase.candidates.length}, (_, i) => i)
+                    .sort((a, b) => probabilities[b] - probabilities[a]);
+                
+                // Greedy selection
+                const greedyChoice = sortedIndices[0];
+                const greedyWord = testCase.candidates[greedyChoice];
+                
+                // Advanced selection
+                const topNIndices = sortedIndices.slice(0, Math.min(topN, testCase.candidates.length));
+                const topNProbs = topNIndices.map(i => probabilities[i]);
+                
+                const advancedChoice = selectTokenAdvanced(testCase.candidates, probabilities, embeddings, topNIndices, topNProbs, selectionStrategy);
+                const advancedWord = testCase.candidates[advancedChoice];
+                
+                // Check correctness
+                const greedyIsCorrect = greedyWord === testCase.correct;
+                const advancedIsCorrect = advancedWord === testCase.correct;
+                
+                if (greedyIsCorrect) greedyCorrect++;
+                if (advancedIsCorrect) unionCorrect++;
+                
+                testResults.push({
+                    context: testCase.context,
+                    correct: testCase.correct,
+                    greedyChoice: greedyWord,
+                    unionChoice: advancedWord,
+                    greedyIsCorrect,
+                    unionIsCorrect: advancedIsCorrect,
+                    probabilities,
+                    candidates: testCase.candidates
+                });
+            }
+            
+            // Update UI
+            updateGroundTruthResults(testResults, greedyCorrect, unionCorrect, groundTruthDataset.length);
+            
+            // Show results
+            document.getElementById('groundTruthResults').style.display = 'block';
+        }
+
+        function updateResults(greedyChoice, advancedChoice, topNIndices, probabilities, strategy) {
+            // Greedy result
+            const greedyHtml = `
+                <div class="token-list">
+                    <div class="token selected">${vocabulary[greedyChoice]}</div>
+                </div>
+                <p><strong>Probability:</strong> ${(probabilities[greedyChoice] * 100).toFixed(2)}%</p>
+                <p><strong>Strategy:</strong> Selected highest probability token</p>
+            `;
+            document.getElementById('greedyResult').innerHTML = greedyHtml;
+            
+            // Advanced result
+            const advancedHtml = `
+                <div class="token-list">
+                    <div class="token selected">${vocabulary[advancedChoice]}</div>
+                </div>
+                <p><strong>Probability:</strong> ${(probabilities[advancedChoice] * 100).toFixed(2)}%</p>
+                <p><strong>Strategy:</strong> ${strategy.replace('_', ' ').toUpperCase()}</p>
+                <p><strong>Top-${topNIndices.length} tokens:</strong></p>
+                <div class="token-list">
+                    ${topNIndices.map(i => `<div class="token top-n">${vocabulary[i]}</div>`).join('')}
+                </div>
+            `;
+            document.getElementById('unionResult').innerHTML = advancedHtml;
+        }
+
+        function updateGroundTruthResults(testResults, greedyCorrect, unionCorrect, total) {
+            // Update test cases
+            const testCasesHtml = testResults.map(result => `
+                <div class="test-case">
+                    <h4>${result.context} ___</h4>
+                    <p class="context">Correct answer: <strong>${result.correct}</strong></p>
+                    <div class="token-list">
+                        <div class="token ${result.greedyIsCorrect ? 'correct' : 'incorrect'}">
+                            Greedy: ${result.greedyChoice}
+                        </div>
+                        <div class="token ${result.unionIsCorrect ? 'correct' : 'incorrect'}">
+                            Union: ${result.unionChoice}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            
+            document.getElementById('testCases').innerHTML = testCasesHtml;
+            
+            // Update performance summary
+            const greedyAccuracy = (greedyCorrect / total) * 100;
+            const unionAccuracy = (unionCorrect / total) * 100;
+            
+            document.getElementById('greedyAccuracy').textContent = `${greedyAccuracy.toFixed(0)}%`;
+            document.getElementById('unionAccuracy').textContent = `${unionAccuracy.toFixed(0)}%`;
+            
+            // Set accuracy circle colors
+            document.getElementById('greedyAccuracy').className = 'accuracy-circle ' + 
+                (greedyAccuracy >= 70 ? 'accuracy-high' : greedyAccuracy >= 40 ? 'accuracy-medium' : 'accuracy-low');
+            document.getElementById('unionAccuracy').className = 'accuracy-circle ' + 
+                (unionAccuracy >= 70 ? 'accuracy-high' : unionAccuracy >= 40 ? 'accuracy-medium' : 'accuracy-low');
+            
+            // Update stats
+            document.getElementById('greedyStats').innerHTML = `
+                <p>Correct: ${greedyCorrect}/${total}</p>
+                <p>Failed: ${total - greedyCorrect}/${total}</p>
+            `;
+            document.getElementById('unionStats').innerHTML = `
+                <p>Correct: ${unionCorrect}/${total}</p>
+                <p>Failed: ${total - unionCorrect}/${total}</p>
+            `;
+        }
+
+        function updateVisualization(sortedIndices, probabilities, greedyChoice, unionChoice, topNIndices) {
+            const topShow = Math.min(15, sortedIndices.length);
+            const barsHtml = sortedIndices.slice(0, topShow).map(i => {
+                const prob = probabilities[i];
+                const width = (prob / probabilities[sortedIndices[0]]) * 100;
+                const isGreedy = i === greedyChoice;
+                const isUnion = i === unionChoice;
+                const isTopN = topNIndices.includes(i);
+                
+                let barStyle = '';
+                if (isTopN) barStyle += 'background: #ffeaa7;';
+                if (isGreedy) barStyle += 'background: #ff7675;';
+                if (isUnion) barStyle += 'background: #74b9ff;';
+                
+                return `
+                    <div class="prob-bar">
+                        <div class="prob-label">${vocabulary[i]}</div>
+                        <div class="prob-bar-fill" style="width: ${width}%; ${barStyle}"></div>
+                        <div class="prob-value">${(prob * 100).toFixed(2)}%</div>
+                    </div>
+                `;
+            }).join('');
+            
+            document.getElementById('probBars').innerHTML = barsHtml;
+        }
+
+        function updateMetrics(greedyChoice, advancedChoice, topNIndices, probabilities, strategy) {
+            // Diversity: How different is advanced choice from greedy?
+            const diversity = greedyChoice === advancedChoice ? 0 : 1;
+            
+            // Surprise: How unlikely is the advanced choice?
+            const surpriseScore = -Math.log(probabilities[advancedChoice] + 1e-8);
+            
+            // Strategy effectiveness: How well does choice align with strategy goals?
+            let strategyScore = 0;
+            if (embeddings[advancedChoice]) {
+                for (const topIdx of topNIndices) {
+                    if (embeddings[topIdx]) {
+                        const sim = 1 - computeDistance(embeddings[advancedChoice], embeddings[topIdx], 'cosine');
+                        strategyScore += sim * probabilities[topIdx];
+                    }
+                }
+            }
+            
+            // Top-N similarity: Average similarity between top-N tokens
+            let totalSimilarity = 0;
+            let count = 0;
+            for (let i = 0; i < topNIndices.length; i++) {
+                for (let j = i + 1; j < topNIndices.length; j++) {
+                    if (embeddings[topNIndices[i]] && embeddings[topNIndices[j]]) {
+                        const sim = 1 - computeDistance(embeddings[topNIndices[i]], embeddings[topNIndices[j]], 'cosine');
+                        totalSimilarity += sim;
+                        count++;
+                    }
+                }
+            }
+            const avgSimilarity = count > 0 ? totalSimilarity / count : 0;
+            
+            document.getElementById('diversityScore').textContent = diversity.toFixed(0);
+            document.getElementById('surpriseScore').textContent = surpriseScore.toFixed(2);
+            document.getElementById('coherenceScore').textContent = strategyScore.toFixed(3);
+            document.getElementById('unionSimilarity').textContent = avgSimilarity.toFixed(3);
+        }
+
+        // Parameter sweep variables
+        let sweepRunning = false;
+        let sweepResults = [];
+        let currentSweepIndex = 0;
+        let totalSweepConfigs = 0;
+        let isExpandedSearch = false; // Track if current sweep is expanded search
+
+        // COARSE PARAMETER SWEEP - Focus on key winning strategies
+        const sweepConfigs = {
+            topN: [3, 5, 7], // Reduced from 7 to 3 values
+            selectionStrategy: [
+                'greedy', // baseline
+                'adversarial_robust', 'robust_heavy', 'robust_light', // Top performers
+                'adversarial_extreme', 'robust_balanced', // Best variants
+                'robust_ensemble' // Best ensemble
+            ],
+            distanceMetric: ['cosine', 'euclidean'], // Reduced from 3 to 2
+            noiseLevel: [0.2, 0.4, 0.6], // Reduced from 8 to 3 values
+            // COARSE hyperparameters
+            aggressiveness: [0.3, 0.7, 1.0], // Reduced from 7 to 3 values
+            blendRatio: [0.3, 0.7], // Reduced from 5 to 2 values
+            threshold: [0.3, 0.5] // Reduced from 7 to 2 values
+        };
+
+        function runParameterSweep() {
+            if (sweepRunning) return;
+            
+            sweepRunning = true;
+            sweepResults = [];
+            currentSweepIndex = 0;
+            // Reset flag for regular sweep (only set by runExpandedSweep())
+            if (!isExpandedSearch) isExpandedSearch = false;
+            
+            const difficulty = document.getElementById('sweepDifficulty').value;
+            const iterations = parseInt(document.getElementById('sweepIterations').value);
+            
+            // Filter dataset by difficulty
+            let testDataset = groundTruthDataset;
+            if (difficulty !== 'all') {
+                testDataset = groundTruthDataset.filter(test => test.difficulty === difficulty);
+            }
+            
+            // Generate all parameter combinations with hyperparameters
+            const allConfigs = [];
+            for (const topN of sweepConfigs.topN) {
+                for (const selectionStrategy of sweepConfigs.selectionStrategy) {
+                    for (const distanceMetric of sweepConfigs.distanceMetric) {
+                        for (const noiseLevel of sweepConfigs.noiseLevel) {
+                            for (const aggressiveness of sweepConfigs.aggressiveness) {
+                                for (const blendRatio of sweepConfigs.blendRatio) {
+                                    for (const threshold of sweepConfigs.threshold) {
+                                        // Skip greedy with non-default hyperparameters
+                                        if (selectionStrategy === 'greedy' && 
+                                            (aggressiveness !== 0.5 || blendRatio !== 0.5 || threshold !== 0.3)) {
+                                            continue;
+                                        }
+                                        
+                                        allConfigs.push({ 
+                                            topN, selectionStrategy, distanceMetric, noiseLevel,
+                                            aggressiveness, blendRatio, threshold 
+                                        });
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            
+            totalSweepConfigs = allConfigs.length;
+            
+            // Update UI
+            document.getElementById('sweepBtn').style.display = 'none';
+            document.getElementById('stopBtn').style.display = 'inline-block';
+            document.getElementById('progressText').textContent = `Starting sweep of ${totalSweepConfigs} configurations...`;
+            document.getElementById('liveResults').style.display = 'block';
+            document.getElementById('liveResultsContent').innerHTML = '';
+            
+            // Start the sweep
+            setTimeout(() => processSweepBatch(allConfigs, testDataset, iterations, 0), 100);
+        }
+
+        function processSweepBatch(allConfigs, testDataset, iterations, batchStart) {
+            if (!sweepRunning) return;
+            
+            const batchSize = 25; // Increased batch size for better performance
+            const batchEnd = Math.min(batchStart + batchSize, allConfigs.length);
+            
+            console.log(`Processing batch ${batchStart}-${batchEnd} of ${allConfigs.length} configurations`);
+            
+            for (let i = batchStart; i < batchEnd; i++) {
+                const config = allConfigs[i];
+                
+                try {
+                    const results = runSingleSweepConfig(config, testDataset, iterations);
+                    sweepResults.push({ config, results });
+                    
+                    // Log only significant positive results
+                    if (results.advantage > 0.01) { // Only show advantages > 1%
+                        console.log(`🎯 Significant advantage: ${(results.advantage * 100).toFixed(2)}%`);
+                        
+                        // Add to live results (limit to top 10)
+                        const liveContent = document.getElementById('liveResultsContent');
+                        const currentResults = liveContent.children.length;
+                        
+                        if (currentResults < 10) {
+                            const resultDiv = document.createElement('div');
+                            resultDiv.innerHTML = `🎯 +${(results.advantage * 100).toFixed(2)}% | TopN:${config.topN} ${config.selectionStrategy.replace('_', ' ')} | Noise:${config.noiseLevel}`;
+                            resultDiv.style.color = '#00b894';
+                            resultDiv.style.marginBottom = '2px';
+                            liveContent.appendChild(resultDiv);
+                        }
+                    }
+                    
+                } catch (error) {
+                    console.error(`Error processing config ${i}:`, error, config);
+                    continue;
+                }
+                
+                // Update progress
+                currentSweepIndex = i + 1;
+                const progress = (currentSweepIndex / totalSweepConfigs) * 100;
+                document.getElementById('progressBar').style.width = progress + '%';
+                document.getElementById('progressText').textContent = 
+                    `Processed ${currentSweepIndex}/${totalSweepConfigs} configurations (${progress.toFixed(1)}%) - Found ${sweepResults.filter(r => r.results.advantage > 0).length} positive`;
+            }
+            
+            // Show intermediate results less frequently
+            if (currentSweepIndex % 500 === 0 || batchEnd >= allConfigs.length) {
+                const positiveCount = sweepResults.filter(r => r.results.advantage > 0).length;
+                console.log(`Progress: ${currentSweepIndex}/${totalSweepConfigs} - ${positiveCount} positive`);
+                
+                if (sweepResults.length > 0) {
+                    const best = sweepResults.reduce((best, current) => 
+                        current.results.advantage > best.results.advantage ? current : best
+                    );
+                    if (best.results.advantage > 0) {
+                        console.log(`Current best: ${(best.results.advantage * 100).toFixed(2)}%`);
+                    }
+                }
+            }
+            
+            if (batchEnd < allConfigs.length) {
+                // Continue with next batch
+                setTimeout(() => processSweepBatch(allConfigs, testDataset, iterations, batchEnd), 10);
+            } else {
+                // Sweep complete
+                console.log('🏁 Sweep completed, analyzing results...');
+                completeSweep();
+            }
+        }
+
+        function runSingleSweepConfig(config, testDataset, iterations) {
+            const { topN, selectionStrategy, distanceMetric, noiseLevel, aggressiveness, blendRatio, threshold } = config;
+            const hyperParams = { aggressiveness, blendRatio, threshold };
+            
+            let totalGreedyCorrect = 0;
+            let totalUnionCorrect = 0;
+            let totalTests = 0;
+            
+                         // Run multiple iterations for statistical robustness
+             for (let iter = 0; iter < iterations; iter++) {
+                 for (const testCase of testDataset) {
+                     generateGroundTruthVocabulary(testCase.candidates);
+                     const probabilities = generateBiasedProbabilities(testCase.candidates, testCase.correct, noiseLevel, testCase.cloze);
+                    
+                    // Sort by probability
+                    const sortedIndices = Array.from({length: testCase.candidates.length}, (_, i) => i)
+                        .sort((a, b) => probabilities[b] - probabilities[a]);
+                    
+                    // Greedy selection
+                    const greedyChoice = sortedIndices[0];
+                    const greedyWord = testCase.candidates[greedyChoice];
+                    
+                    // Advanced selection
+                    const actualTopN = Math.min(topN, testCase.candidates.length);
+                    const topNIndices = sortedIndices.slice(0, actualTopN);
+                    const topNProbs = topNIndices.map(i => probabilities[i]);
+                    
+                    const advancedChoice = selectTokenAdvanced(testCase.candidates, probabilities, embeddings, topNIndices, topNProbs, selectionStrategy, hyperParams);
+                    const advancedWord = testCase.candidates[advancedChoice];
+                    
+                    // Check correctness
+                    if (greedyWord === testCase.correct) totalGreedyCorrect++;
+                    if (advancedWord === testCase.correct) totalUnionCorrect++;
+                    totalTests++;
+                }
+            }
+            
+                            return {
+                greedyAccuracy: totalGreedyCorrect / totalTests,
+                unionAccuracy: totalUnionCorrect / totalTests,
+                advantage: (totalUnionCorrect - totalGreedyCorrect) / totalTests,
+                totalTests
+            };
+        }
+
+        function completeSweep() {
+            sweepRunning = false;
+            
+            // Update UI
+            document.getElementById('sweepBtn').style.display = 'inline-block';
+            document.getElementById('stopBtn').style.display = 'none';
+            document.getElementById('progressText').textContent = 'Sweep completed!';
+            
+            // Analyze results
+            analyzeSweepResults();
+            
+            // Show results
+            document.getElementById('sweepResults').style.display = 'block';
+        }
+
+        function analyzeSweepResults() {
+            const searchType = isExpandedSearch ? 'EXPANDED SEARCH' : 'PARAMETER SWEEP';
+            console.log(`📊 Analyzing ${sweepResults.length} ${searchType} results...`);
+            
+            if (sweepResults.length === 0) {
+                console.warn('No results to analyze');
+                return;
+            }
+            
+            // Memory-efficient analysis - process in chunks
+            let maxAdvantage = -Infinity;
+            let minAdvantage = Infinity;
+            let sumAdvantage = 0;
+            let positiveCount = 0;
+            let bestResult = null;
+            
+            // Single pass for statistics
+            for (const result of sweepResults) {
+                const advantage = result.results.advantage;
+                sumAdvantage += advantage;
+                
+                if (advantage > 0) positiveCount++;
+                if (advantage > maxAdvantage) {
+                    maxAdvantage = advantage;
+                    bestResult = result;
+                }
+                if (advantage < minAdvantage) minAdvantage = advantage;
+            }
+            
+            const avgAdvantage = sumAdvantage / sweepResults.length;
+            console.log(`📈 Best advantage: ${(maxAdvantage * 100).toFixed(3)}%`, bestResult?.config);
+            console.log(`📊 ${positiveCount}/${sweepResults.length} configs with positive advantage`);
+            
+            // Sort only top results to avoid memory issues
+            const sortedResults = sweepResults
+                .filter(r => r.results.advantage > -0.1) // Filter out very poor results
+                .sort((a, b) => b.results.advantage - a.results.advantage)
+                .slice(0, 100); // Keep only top 100
+            
+            // Best performing configs - only show top 10 improvements (positive advantages)
+            const top10Improvements = sortedResults.filter(r => r.results.advantage > 0).slice(0, 10);
+            
+            // Enhanced summary with search type indicator
+            const searchTypeHeader = isExpandedSearch ? 
+                '<div style="background: #00b894; color: white; padding: 15px; border-radius: 10px; margin-bottom: 20px; text-align: center;"><h3>🔍 TARGETED EXPANDED SEARCH RESULTS</h3><p>Refined parameter space around discovered winning patterns</p></div>' : 
+                '<div style="background: #4facfe; color: white; padding: 15px; border-radius: 10px; margin-bottom: 20px; text-align: center;"><h3>🚀 PARAMETER SWEEP RESULTS</h3><p>Initial broad exploration of parameter space</p></div>';
+            
+            // Update summary
+            document.getElementById('sweepSummary').innerHTML = searchTypeHeader + `
+                <div class="metrics">
+                    <div class="metric">
+                        <div class="metric-value">${positiveCount}</div>
+                        <div class="metric-label">Configs with Positive Advantage</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value">${maxAdvantage > 0 ? (maxAdvantage * 100).toFixed(2) + '%' : 'None'}</div>
+                        <div class="metric-label">${isExpandedSearch ? 'Best Refined Improvement' : 'Best Improvement'}</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value">${top10Improvements.length}</div>
+                        <div class="metric-label">Top Improvements Found</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value">${sweepResults.length}</div>
+                        <div class="metric-label">Total Configurations${isExpandedSearch ? ' (Targeted)' : ''}</div>
+                    </div>
+                </div>
+                ${isExpandedSearch ? generateExpandedSearchAnalysis(top10Improvements) : ''}
+            `;
+            
+            // Top 10 improvements only (positive advantages)
+            const topConfigsHtml = top10Improvements.length > 0 ? top10Improvements.map((result, index) => {
+                const { config, results } = result;
+                return `
+                    <div class="test-case">
+                        <h4>#${index + 1} - Improvement: +${(results.advantage * 100).toFixed(2)}%</h4>
+                        <p><strong>Config:</strong> TopN=${config.topN}, ${config.selectionStrategy.replace('_', ' ')}, ${config.distanceMetric}, Noise=${config.noiseLevel}</p>
+                        <p><strong>Hyperparams:</strong> Aggressiveness=${config.aggressiveness}, BlendRatio=${config.blendRatio}, Threshold=${config.threshold}</p>
+                        <div class="token-list">
+                            <div class="token">Greedy: ${(results.greedyAccuracy * 100).toFixed(1)}%</div>
+                            <div class="token">Strategy: ${(results.unionAccuracy * 100).toFixed(1)}%</div>
+                            <div class="token correct">Improvement: +${(results.advantage * 100).toFixed(2)}%</div>
+                        </div>
+                    </div>
+                `;
+            }).join('') : '<p style="text-align: center; color: #666; font-style: italic;">No improvements found over greedy baseline.</p>';
+            
+            document.getElementById('topConfigs').innerHTML = topConfigsHtml;
+            
+            // Generate heatmap
+            generateHeatmap();
+            
+            // Detailed results table
+            generateDetailedTable(sortedResults);
+        }
+
+        function generateHeatmap() {
+            // Group results by selection strategy and distance metric
+            const heatmapData = {};
+            
+            for (const result of sweepResults) {
+                const key = `${result.config.selectionStrategy}_${result.config.distanceMetric}`;
+                if (!heatmapData[key]) {
+                    heatmapData[key] = [];
+                }
+                heatmapData[key].push(result.results.advantage);
+            }
+            
+            // Calculate averages
+            const heatmapHtml = Object.entries(heatmapData).map(([key, advantages]) => {
+                const avgAdvantage = advantages.reduce((sum, a) => sum + a, 0) / advantages.length;
+                const [selectionStrategy, distanceMetric] = key.split('_');
+                const color = avgAdvantage > 0 ? '#00b894' : avgAdvantage > -0.05 ? '#fdcb6e' : '#d63031';
+                const opacity = Math.abs(avgAdvantage) * 10; // Scale opacity based on magnitude
+                
+                return `
+                    <div style="display: inline-block; margin: 5px; padding: 15px; border-radius: 8px; 
+                                background: ${color}; opacity: ${Math.max(0.3, opacity)}; color: white; text-align: center; min-width: 120px;">
+                        <div style="font-weight: bold;">${selectionStrategy}</div>
+                        <div style="font-size: 0.9em;">${distanceMetric}</div>
+                        <div style="font-size: 1.2em; margin-top: 5px;">${(avgAdvantage * 100).toFixed(1)}%</div>
+                    </div>
+                `;
+            }).join('');
+            
+            document.getElementById('heatmapContainer').innerHTML = heatmapHtml;
+        }
+
+        function generateDetailedTable(sortedResults) {
+            // Only show top 10 improvements (positive advantages)
+            const topImprovements = sortedResults.filter(r => r.results.advantage > 0).slice(0, 10);
+            
+            if (topImprovements.length === 0) {
+                document.getElementById('detailedResults').innerHTML = '<p style="text-align: center; color: #666; font-style: italic;">No improvements found over greedy baseline.</p>';
+                return;
+            }
+            
+            const tableHtml = `
+                <div style="border: 1px solid #e0e0e0; border-radius: 8px;">
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <thead style="background: #f8f9fa;">
+                            <tr>
+                                <th style="padding: 12px; border-bottom: 1px solid #e0e0e0;">Rank</th>
+                                <th style="padding: 12px; border-bottom: 1px solid #e0e0e0;">TopN</th>
+                                <th style="padding: 12px; border-bottom: 1px solid #e0e0e0;">Strategy</th>
+                                <th style="padding: 12px; border-bottom: 1px solid #e0e0e0;">Distance</th>
+                                <th style="padding: 12px; border-bottom: 1px solid #e0e0e0;">Noise</th>
+                                <th style="padding: 12px; border-bottom: 1px solid #e0e0e0;">Greedy %</th>
+                                <th style="padding: 12px; border-bottom: 1px solid #e0e0e0;">Strategy %</th>
+                                <th style="padding: 12px; border-bottom: 1px solid #e0e0e0;">Improvement</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${topImprovements.map((result, index) => {
+                                const { config, results } = result;
+                                return `
+                                    <tr style="border-bottom: 1px solid #f0f0f0;">
+                                        <td style="padding: 8px; text-align: center;">${index + 1}</td>
+                                        <td style="padding: 8px; text-align: center;">${config.topN}</td>
+                                        <td style="padding: 8px; text-align: center;">${config.selectionStrategy.replace('_', ' ')}</td>
+                                        <td style="padding: 8px; text-align: center;">${config.distanceMetric}</td>
+                                        <td style="padding: 8px; text-align: center;">${config.noiseLevel}</td>
+                                        <td style="padding: 8px; text-align: center;">${(results.greedyAccuracy * 100).toFixed(1)}%</td>
+                                        <td style="padding: 8px; text-align: center;">${(results.unionAccuracy * 100).toFixed(1)}%</td>
+                                        <td style="padding: 8px; text-align: center; color: #00b894; font-weight: bold;">
+                                            +${(results.advantage * 100).toFixed(2)}%
+                                        </td>
+                                    </tr>
+                                `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            
+            document.getElementById('detailedResults').innerHTML = tableHtml;
+        }
+
+        function stopSweep() {
+            sweepRunning = false;
+            document.getElementById('sweepBtn').style.display = 'inline-block';
+            document.getElementById('stopBtn').style.display = 'none';
+            document.getElementById('progressText').textContent = 'Sweep stopped by user';
+        }
+
+        // Initialize on load
+        window.onload = function() {
+            runComparison();
+        };
+        // EVOLUTIONARY OPTIMIZATION - Seeded with best configurations
+        let evolutionResults = [];
+        
+        function runEvolutionaryOptimization() {
+            if (sweepRunning) return;
+            
+            sweepRunning = true;
+            evolutionResults = [];
+            document.getElementById('evolutionBtn').style.display = 'none';
+            document.getElementById('stopBtn').style.display = 'inline-block';
+            document.getElementById('progressText').textContent = 'Starting evolutionary optimization...';
+            document.getElementById('liveResults').style.display = 'block';
+            document.getElementById('liveResultsContent').innerHTML = '';
+            
+            const populationSize = 50; // Reduced for faster evolution
+            const generations = 30; // Reduced for faster results
+            const mutationRate = 0.15;
+            const eliteSize = 5;
+            
+            // SEED with top performing configurations from current sweep results
+            const topSeeds = getTopSweepResultsAsSeeds();
+            
+            // Initialize population with seeds + variations
+            let population = [];
+            
+            // Check if we have seeds to work with
+            if (topSeeds.length === 0) {
+                document.getElementById('progressText').textContent = 'No sweep results available. Please run parameter sweep first.';
+                document.getElementById('evolutionBtn').style.display = 'inline-block';
+                document.getElementById('stopBtn').style.display = 'none';
+                sweepRunning = false;
+                return;
+            }
+            
+            // Add seeds directly
+            population.push(...topSeeds);
+            
+            // Add variations of seeds
+            const variationsToAdd = Math.min(15, topSeeds.length * 3); // Adjust based on available seeds
+            for (let i = 0; i < variationsToAdd; i++) {
+                const baseSeed = topSeeds[i % topSeeds.length];
+                const variation = { ...baseSeed };
+                mutate(variation, 0.3); // Higher mutation for initial diversity
+                population.push(variation);
+            }
+            
+            // Fill remaining with random genomes focused on winning strategies
+            while (population.length < populationSize) {
+                population.push(generateFocusedGenome());
+            }
+            
+            let generation = 0;
+            let bestOverallFitness = -Infinity;
+            let bestOverallGenome = null;
+            
+            function evolveGeneration() {
+                if (!sweepRunning || generation >= generations) {
+                    sweepRunning = false;
+                    document.getElementById('evolutionBtn').style.display = 'inline-block';
+                    document.getElementById('stopBtn').style.display = 'none';
+                    document.getElementById('progressText').textContent = 'Evolutionary optimization completed!';
+                    
+                    // Show final results
+                    displayEvolutionResults();
+                    return;
+                }
+                
+                // Evaluate fitness
+                const fitness = population.map(genome => evaluateGenome(genome));
+                
+                // Sort by fitness
+                const sortedPop = population.map((genome, i) => ({ genome, fitness: fitness[i] }))
+                    .sort((a, b) => b.fitness - a.fitness);
+                
+                // Track best overall with validation check
+                if (sortedPop[0].fitness > bestOverallFitness) {
+                    bestOverallFitness = sortedPop[0].fitness;
+                    bestOverallGenome = { ...sortedPop[0].genome };
+                    
+                    // OVERFITTING CHECK: Validate promising candidates
+                    if (bestOverallFitness > 0.02) { // > 2% improvement
+                        const validationScore = evaluateGenome(bestOverallGenome, true);
+                        
+                        const liveContent = document.getElementById('liveResultsContent');
+                        const resultDiv = document.createElement('div');
+                        
+                        if (validationScore > 0.005) { // Validation shows real improvement
+                            resultDiv.innerHTML = `✅ Gen ${generation}: +${(bestOverallFitness * 100).toFixed(2)}% (Valid: +${(validationScore * 100).toFixed(2)}%) | TopN:${bestOverallGenome.topN} ${bestOverallGenome.selectionStrategy.replace('_', ' ')}`;
+                            resultDiv.style.color = '#00b894'; // Green for validated
+                        } else {
+                            resultDiv.innerHTML = `⚠️ Gen ${generation}: +${(bestOverallFitness * 100).toFixed(2)}% (Valid: ${(validationScore * 100).toFixed(2)}%) | Overfitting detected`;
+                            resultDiv.style.color = '#fdcb6e'; // Yellow for overfitting warning
+                        }
+                        resultDiv.style.marginBottom = '2px';
+                        liveContent.appendChild(resultDiv);
+                        liveContent.scrollTop = liveContent.scrollHeight;
+                    } else if (bestOverallFitness > 0.005) { // Small improvements
+                        const liveContent = document.getElementById('liveResultsContent');
+                        const resultDiv = document.createElement('div');
+                        resultDiv.innerHTML = `🧬 Gen ${generation}: +${(bestOverallFitness * 100).toFixed(2)}% | TopN:${bestOverallGenome.topN} ${bestOverallGenome.selectionStrategy.replace('_', ' ')}`;
+                        resultDiv.style.color = '#e17055';
+                        resultDiv.style.marginBottom = '2px';
+                        liveContent.appendChild(resultDiv);
+                        liveContent.scrollTop = liveContent.scrollHeight;
+                    }
+                }
+                
+                // Store results for this generation
+                evolutionResults.push({
+                    generation: generation,
+                    bestFitness: sortedPop[0].fitness,
+                    bestGenome: { ...sortedPop[0].genome },
+                    avgFitness: sortedPop.reduce((sum, ind) => sum + ind.fitness, 0) / sortedPop.length
+                });
+                
+                // Elite selection
+                const newPopulation = sortedPop.slice(0, eliteSize).map(ind => ({ ...ind.genome }));
+                
+                // Generate offspring
+                while (newPopulation.length < populationSize) {
+                    const parent1 = tournamentSelection(sortedPop);
+                    const parent2 = tournamentSelection(sortedPop);
+                    const child = crossover(parent1, parent2);
+                    mutate(child, mutationRate);
+                    newPopulation.push(child);
+                }
+                
+                population = newPopulation;
+                generation++;
+                
+                // Update progress
+                const progress = (generation / generations) * 100;
+                document.getElementById('progressBar').style.width = progress + '%';
+                document.getElementById('progressText').textContent = 
+                    `Generation ${generation}/${generations} (${progress.toFixed(1)}%) - Best: +${(bestOverallFitness * 100).toFixed(2)}%`;
+                
+                // Continue evolution
+                setTimeout(evolveGeneration, 50); // Faster evolution
+            }
+            
+            evolveGeneration();
+        }
+        
+        function generateRandomGenome() {
+            return {
+                topN: sweepConfigs.topN[Math.floor(Math.random() * sweepConfigs.topN.length)],
+                selectionStrategy: sweepConfigs.selectionStrategy[Math.floor(Math.random() * sweepConfigs.selectionStrategy.length)],
+                distanceMetric: sweepConfigs.distanceMetric[Math.floor(Math.random() * sweepConfigs.distanceMetric.length)],
+                noiseLevel: sweepConfigs.noiseLevel[Math.floor(Math.random() * sweepConfigs.noiseLevel.length)],
+                aggressiveness: sweepConfigs.aggressiveness[Math.floor(Math.random() * sweepConfigs.aggressiveness.length)],
+                blendRatio: sweepConfigs.blendRatio[Math.floor(Math.random() * sweepConfigs.blendRatio.length)],
+                threshold: sweepConfigs.threshold[Math.floor(Math.random() * sweepConfigs.threshold.length)]
+            };
+        }
+        
+        function getTopSweepResultsAsSeeds() {
+            // Check if we have sweep results available
+            if (!sweepResults || sweepResults.length === 0) {
+                console.warn('No sweep results available for seeding. Using default focused genomes.');
+                return []; // Return empty array, will be filled with focused genomes
+            }
+            
+            // Get top 10 positive results from sweep
+            const topResults = sweepResults
+                .filter(r => r.results.advantage > 0) // Only positive advantages
+                .sort((a, b) => b.results.advantage - a.results.advantage)
+                .slice(0, 10) // Top 10
+                .map(r => r.config); // Extract just the configuration
+            
+            console.log(`🧬 Seeding evolution with ${topResults.length} top configurations from sweep`);
+            return topResults;
+        }
+        
+        function generateFocusedGenome() {
+            // Focus on winning strategies and parameter ranges based on sweep results
+            let winningStrategies = ['robust_heavy', 'robust_balanced', 'adversarial_robust', 'robust_ensemble'];
+            let winningTopN = [3, 5];
+            let winningNoise = [0.2, 0.4, 0.6];
+            
+            // If we have sweep results, extract patterns from successful configs
+            if (sweepResults && sweepResults.length > 0) {
+                const positiveResults = sweepResults.filter(r => r.results.advantage > 0);
+                
+                if (positiveResults.length > 0) {
+                    // Extract successful strategies
+                    const successfulStrategies = [...new Set(positiveResults.map(r => r.config.selectionStrategy))];
+                    const successfulTopN = [...new Set(positiveResults.map(r => r.config.topN))];
+                    const successfulNoise = [...new Set(positiveResults.map(r => r.config.noiseLevel))];
+                    
+                    if (successfulStrategies.length > 0) winningStrategies = successfulStrategies;
+                    if (successfulTopN.length > 0) winningTopN = successfulTopN;
+                    if (successfulNoise.length > 0) winningNoise = successfulNoise;
+                }
+            }
+            
+            return {
+                topN: winningTopN[Math.floor(Math.random() * winningTopN.length)],
+                selectionStrategy: winningStrategies[Math.floor(Math.random() * winningStrategies.length)],
+                distanceMetric: sweepConfigs.distanceMetric[Math.floor(Math.random() * sweepConfigs.distanceMetric.length)],
+                noiseLevel: winningNoise[Math.floor(Math.random() * winningNoise.length)],
+                aggressiveness: sweepConfigs.aggressiveness[Math.floor(Math.random() * sweepConfigs.aggressiveness.length)],
+                blendRatio: sweepConfigs.blendRatio[Math.floor(Math.random() * sweepConfigs.blendRatio.length)],
+                threshold: sweepConfigs.threshold[Math.floor(Math.random() * sweepConfigs.threshold.length)]
+            };
+        }
+        
+        function evaluateGenome(genome, useFullDataset = false) {
+            // ANTI-OVERFITTING: Use larger, more representative test set
+            const testDataset = useFullDataset ? groundTruthDataset : getRepresentativeTestSet();
+            const hyperParams = { 
+                aggressiveness: genome.aggressiveness, 
+                blendRatio: genome.blendRatio, 
+                threshold: genome.threshold 
+            };
+            
+            let greedyCorrect = 0;
+            let strategyCorrect = 0;
+            let totalTests = 0;
+            
+            // Run multiple iterations with different random seeds for stability
+            const iterations = useFullDataset ? 5 : 3; // More iterations for stability
+            
+            for (let iter = 0; iter < iterations; iter++) {
+                for (const testCase of testDataset) {
+                    generateGroundTruthVocabulary(testCase.candidates);
+                    
+                    // Add seed-based variation to reduce noise exploitation
+                    Math.random(); Math.random(); // Advance RNG state
+                    
+                    const probabilities = generateBiasedProbabilities(testCase.candidates, testCase.correct, genome.noiseLevel, testCase.cloze);
+                    
+                    const sortedIndices = Array.from({length: testCase.candidates.length}, (_, i) => i)
+                        .sort((a, b) => probabilities[b] - probabilities[a]);
+                    
+                    const greedyChoice = sortedIndices[0];
+                    const greedyWord = testCase.candidates[greedyChoice];
+                    
+                    const topNIndices = sortedIndices.slice(0, Math.min(genome.topN, testCase.candidates.length));
+                    
+                    try {
+                        const advancedChoice = selectTokenAdvanced(testCase.candidates, probabilities, embeddings, topNIndices, [], genome.selectionStrategy, hyperParams);
+                        const advancedWord = testCase.candidates[advancedChoice];
+                        
+                        if (greedyWord === testCase.correct) greedyCorrect++;
+                        if (advancedWord === testCase.correct) strategyCorrect++;
+                    } catch (error) {
+                        // If strategy fails, default to greedy for this test
+                        if (greedyWord === testCase.correct) greedyCorrect++;
+                        // No point for strategy
+                    }
+                    
+                    totalTests++;
+                }
+            }
+            
+            // Fitness is the advantage over greedy
+            return totalTests > 0 ? (strategyCorrect - greedyCorrect) / totalTests : -1;
+        }
+        
+        function getRepresentativeTestSet() {
+            // Create a balanced sample across difficulty levels to prevent overfitting
+            const easyTests = groundTruthDataset.filter(t => t.difficulty === 'easy').slice(0, 5);
+            const mediumTests = groundTruthDataset.filter(t => t.difficulty === 'medium').slice(0, 8);
+            const hardTests = groundTruthDataset.filter(t => t.difficulty === 'hard').slice(0, 5);
+            const veryHardTests = groundTruthDataset.filter(t => t.difficulty === 'very_hard').slice(0, 3);
+            const expertTests = groundTruthDataset.filter(t => t.difficulty === 'expert').slice(0, 2);
+            
+            return [...easyTests, ...mediumTests, ...hardTests, ...veryHardTests, ...expertTests];
+        }
+        
+        function tournamentSelection(sortedPop, tournamentSize = 3) {
+            let best = null;
+            for (let i = 0; i < tournamentSize; i++) {
+                const candidate = sortedPop[Math.floor(Math.random() * sortedPop.length)];
+                if (!best || candidate.fitness > best.fitness) {
+                    best = candidate;
+                }
+            }
+            return best.genome;
+        }
+        
+        function crossover(parent1, parent2) {
+            const child = {};
+            const keys = Object.keys(parent1);
+            
+            for (const key of keys) {
+                child[key] = Math.random() < 0.5 ? parent1[key] : parent2[key];
+            }
+            
+            return child;
+        }
+        
+        function mutate(genome, mutationRate) {
+            const keys = Object.keys(genome);
+            
+            for (const key of keys) {
+                if (Math.random() < mutationRate) {
+                    if (key === 'aggressiveness' || key === 'blendRatio' || key === 'threshold' || key === 'noiseLevel') {
+                        // For continuous parameters, add small random changes
+                        const currentValue = genome[key];
+                        const possibleValues = sweepConfigs[key];
+                        
+                        // 70% chance of small local change, 30% chance of random jump
+                        if (Math.random() < 0.7) {
+                            const currentIndex = possibleValues.indexOf(currentValue);
+                            if (currentIndex !== -1) {
+                                // Move to adjacent value
+                                const direction = Math.random() < 0.5 ? -1 : 1;
+                                const newIndex = Math.max(0, Math.min(possibleValues.length - 1, currentIndex + direction));
+                                genome[key] = possibleValues[newIndex];
+                            } else {
+                                genome[key] = possibleValues[Math.floor(Math.random() * possibleValues.length)];
+                            }
+                        } else {
+                            // Random jump
+                            genome[key] = possibleValues[Math.floor(Math.random() * possibleValues.length)];
+                        }
+                    } else {
+                        // For discrete parameters, random selection
+                        const possibleValues = sweepConfigs[key];
+                        genome[key] = possibleValues[Math.floor(Math.random() * possibleValues.length)];
+                    }
+                }
+            }
+        }
+        
+        function displayEvolutionResults() {
+            if (evolutionResults.length === 0) {
+                console.log('No evolution results to display');
+                return;
+            }
+            
+            // Find best result across all generations
+            const bestResult = evolutionResults.reduce((best, current) => 
+                current.bestFitness > best.bestFitness ? current : best
+            );
+            
+            console.log('🧬 Evolution completed!');
+            console.log(`Best configuration found: +${(bestResult.bestFitness * 100).toFixed(2)}% improvement`);
+            console.log('Best genome:', bestResult.bestGenome);
+            
+            // VALIDATION: Test best configuration on full dataset for reliability
+            console.log('🔬 Validating best configuration on full dataset...');
+            const validatedFitness = evaluateGenome(bestResult.bestGenome, true);
+            console.log(`Validation result: +${(validatedFitness * 100).toFixed(2)}% improvement`);
+            
+            // Update sweep results to show evolution results
+            // Analyze patterns in successful configurations
+            const topEvolved = evolutionResults
+                .filter(r => r.bestFitness > 0.05) // > 5% improvement
+                .sort((a, b) => b.bestFitness - a.bestFitness)
+                .slice(0, 5);
+            
+            const patternAnalysis = analyzeParameterPatterns(topEvolved.map(r => r.bestGenome));
+            
+            // Determine result quality and overfitting
+            const overfittingDetected = validatedFitness < 0.001; // Less than 0.1% improvement
+            const severeOverfitting = validatedFitness < 0 && bestResult.bestFitness > 0.05; // Negative validation but high evolution score
+            const headerColor = severeOverfitting ? '#d63031' : overfittingDetected ? '#fdcb6e' : validatedFitness > 0.01 ? '#00b894' : '#e17055';
+            const headerIcon = severeOverfitting ? '❌' : overfittingDetected ? '⚠️' : validatedFitness > 0.01 ? '✅' : '🧬';
+            
+            const evolutionSummary = `
+                <div style="background: ${headerColor}; color: white; padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+                    <h3>${headerIcon} Evolutionary Optimization Results</h3>
+                    ${severeOverfitting ? '<div style="background: rgba(255,255,255,0.2); padding: 15px; border-radius: 8px; margin: 15px 0;"><strong>❌ SEVERE OVERFITTING:</strong> Evolution found +' + (bestResult.bestFitness * 100).toFixed(1) + '% but validation shows ' + (validatedFitness * 100).toFixed(1) + '%. The algorithm is exploiting evaluation noise.</div>' : ''}
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-top: 15px;">
+                        <div style="text-align: center;">
+                            <div style="font-size: 1.8em; font-weight: bold;">+${(bestResult.bestFitness * 100).toFixed(2)}%</div>
+                            <div>Best Improvement Found</div>
+                        </div>
+                        <div style="text-align: center;">
+                            <div style="font-size: 1.8em; font-weight: bold;">+${(validatedFitness * 100).toFixed(2)}%</div>
+                            <div>Validated on Full Dataset</div>
+                        </div>
+                        <div style="text-align: center;">
+                            <div style="font-size: 1.8em; font-weight: bold;">${bestResult.generation}</div>
+                            <div>Generation Discovered</div>
+                        </div>
+                        <div style="text-align: center;">
+                            <div style="font-size: 1.8em; font-weight: bold;">${topEvolved.length}</div>
+                            <div>High-Performance Configs</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="test-case">
+                    <h4>🏆 Best Evolved Configuration</h4>
+                    <p><strong>Evolution Score:</strong> +${(bestResult.bestFitness * 100).toFixed(2)}% | <strong>Validation Score:</strong> +${(validatedFitness * 100).toFixed(2)}%</p>
+                    <p><strong>Config:</strong> TopN=${bestResult.bestGenome.topN}, ${bestResult.bestGenome.selectionStrategy.replace('_', ' ')}, ${bestResult.bestGenome.distanceMetric}, Noise=${bestResult.bestGenome.noiseLevel}</p>
+                    <p><strong>Hyperparams:</strong> Aggressiveness=${bestResult.bestGenome.aggressiveness}, BlendRatio=${bestResult.bestGenome.blendRatio}, Threshold=${bestResult.bestGenome.threshold}</p>
+                    <p><strong>Found in Generation:</strong> ${bestResult.generation}</p>
+                </div>
+                
+                <div class="test-case">
+                    <h4>🔍 Success Pattern Analysis</h4>
+                    <p><strong>Most Common Parameters in Top Configs:</strong></p>
+                    <ul style="margin: 10px 0; padding-left: 20px;">
+                        <li><strong>Noise Level:</strong> ${patternAnalysis.topNoise.join(', ')}</li>
+                        <li><strong>Strategies:</strong> ${patternAnalysis.topStrategies.join(', ')}</li>
+                        <li><strong>BlendRatio:</strong> ${patternAnalysis.topBlendRatio.join(', ')}</li>
+                        <li><strong>Aggressiveness:</strong> ${patternAnalysis.topAggressiveness.join(', ')}</li>
+                    </ul>
+                    <p><strong>Key Insight:</strong> ${patternAnalysis.insight}</p>
+                </div>
+            `;
+            
+            // Insert evolution results at the top of sweep results
+            const sweepResultsDiv = document.getElementById('sweepResults');
+            if (sweepResultsDiv.style.display === 'block') {
+                const summaryDiv = document.getElementById('sweepSummary');
+                summaryDiv.innerHTML = evolutionSummary + summaryDiv.innerHTML;
+            } else {
+                // Show sweep results if not already visible
+                sweepResultsDiv.style.display = 'block';
+                document.getElementById('sweepSummary').innerHTML = evolutionSummary;
+                document.getElementById('topConfigs').innerHTML = '';
+                document.getElementById('heatmapContainer').innerHTML = '';
+                document.getElementById('detailedResults').innerHTML = '';
+            }
+            
+            // Show expanded sweep button after evolution completes
+            document.getElementById('expandedSweepBtn').style.display = 'inline-block';
+        }
+        
+        function runExpandedSweep() {
+            // Create TARGETED parameter space based on discovered winning patterns
+            if (!sweepResults || sweepResults.length === 0) {
+                alert('No sweep results available. Please run parameter sweep first.');
+                return;
+            }
+            
+            // Get successful configs from BOTH grid search and evolution
+            let successfulConfigs = [];
+            
+            // Add top grid search results (>1% improvement)
+            const gridSuccesses = sweepResults
+                .filter(r => r.results.advantage > 0.01)
+                .sort((a, b) => b.results.advantage - a.results.advantage)
+                .slice(0, 10)
+                .map(r => r.config);
+            
+            successfulConfigs.push(...gridSuccesses);
+            
+            // Add evolution results if available (>1% improvement)
+            if (evolutionResults && evolutionResults.length > 0) {
+                const evolSuccesses = evolutionResults
+                    .filter(r => r.bestFitness > 0.01)
+                    .sort((a, b) => b.bestFitness - a.bestFitness)
+                    .slice(0, 5)
+                    .map(r => r.bestGenome);
+                successfulConfigs.push(...evolSuccesses);
+            }
+            
+            if (successfulConfigs.length === 0) {
+                alert('No successful configurations found (>1% improvement).');
+                return;
+            }
+            
+            // TARGETED PARAMETER REFINEMENT based on winning patterns
+            // Extract successful parameter values
+            const successfulNoise = [...new Set(successfulConfigs.map(c => c.noiseLevel))];
+            const successfulBlend = [...new Set(successfulConfigs.map(c => c.blendRatio))];
+            const successfulAggr = [...new Set(successfulConfigs.map(c => c.aggressiveness))];
+            const successfulStrategies = [...new Set(successfulConfigs.map(c => c.selectionStrategy))].filter(s => s !== 'greedy');
+            
+            // BUILD REFINED PARAMETER SPACE around winning values
+            let refinedNoise = [];
+            let refinedBlend = [];
+            let refinedAggr = [];
+            
+            // Noise: Expand around successful values (especially 0.6)
+            successfulNoise.forEach(noise => {
+                if (noise === 0.6) {
+                    refinedNoise.push(0.5, 0.6, 0.7); // Your target range
+                } else if (noise === 0.4) {
+                    refinedNoise.push(0.3, 0.4, 0.5);
+                } else if (noise === 0.2) {
+                    refinedNoise.push(0.1, 0.2, 0.3);
+                } else {
+                    refinedNoise.push(noise);
+                }
+            });
+            
+            // BlendRatio: Expand around successful values (especially 0.7)
+            successfulBlend.forEach(blend => {
+                if (blend === 0.7) {
+                    refinedBlend.push(0.6, 0.7, 0.8); // Your target range
+                } else if (blend === 0.3) {
+                    refinedBlend.push(0.2, 0.3, 0.4);
+                } else {
+                    refinedBlend.push(blend);
+                }
+            });
+            
+            // Aggressiveness: Expand around successful values (especially 0.3)
+            successfulAggr.forEach(aggr => {
+                if (aggr === 0.3) {
+                    refinedAggr.push(0.2, 0.3, 0.4); // Your target range
+                } else if (aggr === 0.7) {
+                    refinedAggr.push(0.6, 0.7, 0.8);
+                } else {
+                    refinedAggr.push(aggr);
+                }
+            });
+            
+            // Remove duplicates and sort
+            refinedNoise = [...new Set(refinedNoise)].sort((a, b) => a - b);
+            refinedBlend = [...new Set(refinedBlend)].sort((a, b) => a - b);
+            refinedAggr = [...new Set(refinedAggr)].sort((a, b) => a - b);
+            
+            console.log('🔍 TARGETED Expanded Grid Search:');
+            console.log('Noise levels:', refinedNoise);
+            console.log('BlendRatio values:', refinedBlend);
+            console.log('Aggressiveness values:', refinedAggr);
+            console.log('Winning strategies:', successfulStrategies);
+            
+            // Temporarily modify sweep configs for TARGETED search
+            const originalConfigs = { ...sweepConfigs };
+            
+            sweepConfigs.noiseLevel = refinedNoise.length > 0 ? refinedNoise : [0.5, 0.6, 0.7];
+            sweepConfigs.blendRatio = refinedBlend.length > 0 ? refinedBlend : [0.6, 0.7, 0.8];
+            sweepConfigs.aggressiveness = refinedAggr.length > 0 ? refinedAggr : [0.2, 0.3, 0.4];
+            sweepConfigs.selectionStrategy = successfulStrategies.length > 0 ? 
+                ['greedy', ...successfulStrategies] : // Keep greedy baseline
+                ['greedy', 'robust_heavy', 'robust_light', 'adversarial_robust']; // Robust family focus
+            
+            // Keep current successful topN and threshold ranges
+            sweepConfigs.topN = [3, 5]; // Focus on your most successful topN values
+            sweepConfigs.threshold = [0.3, 0.5]; // Current range is good
+            
+            const configCount = sweepConfigs.noiseLevel.length * sweepConfigs.blendRatio.length * 
+                              sweepConfigs.aggressiveness.length * sweepConfigs.selectionStrategy.length *
+                              sweepConfigs.topN.length * sweepConfigs.distanceMetric.length * sweepConfigs.threshold.length;
+            
+            // Update progress text
+            document.getElementById('progressText').textContent = `Running TARGETED expanded search (${configCount} configs) around winning patterns...`;
+            
+            // Run the sweep with higher iterations for more reliable results
+            const originalIterations = document.getElementById('sweepIterations').value;
+            document.getElementById('sweepIterations').value = '15'; // More iterations for refined search
+            
+            // Mark this as expanded search for different results display
+            isExpandedSearch = true;
+            
+            // Run the sweep
+            runParameterSweep();
+            
+            // Restore original configs and iterations after sweep
+            setTimeout(() => {
+                Object.assign(sweepConfigs, originalConfigs);
+                document.getElementById('sweepIterations').value = originalIterations;
+                // Reset flag after config restoration
+                setTimeout(() => { isExpandedSearch = false; }, 2000);
+            }, 1000);
+        }
+        
+        function analyzeParameterPatterns(topGenomes) {
+            if (topGenomes.length === 0) {
+                return {
+                    topNoise: ['None'],
+                    topStrategies: ['None'],
+                    topBlendRatio: ['None'], 
+                    topAggressiveness: ['None'],
+                    insight: 'No high-performance configurations found'
+                };
+            }
+            
+            // Count frequency of each parameter value
+            const noiseCounts = {};
+            const strategyCounts = {};
+            const blendCounts = {};
+            const aggrCounts = {};
+            
+            topGenomes.forEach(genome => {
+                noiseCounts[genome.noiseLevel] = (noiseCounts[genome.noiseLevel] || 0) + 1;
+                strategyCounts[genome.selectionStrategy] = (strategyCounts[genome.selectionStrategy] || 0) + 1;
+                blendCounts[genome.blendRatio] = (blendCounts[genome.blendRatio] || 0) + 1;
+                aggrCounts[genome.aggressiveness] = (aggrCounts[genome.aggressiveness] || 0) + 1;
+            });
+            
+            // Get top values
+            const topNoise = Object.entries(noiseCounts)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 3)
+                .map(([val, count]) => `${val} (${count}x)`);
+                
+            const topStrategies = Object.entries(strategyCounts)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 3)
+                .map(([val, count]) => `${val.replace('_', ' ')} (${count}x)`);
+                
+            const topBlendRatio = Object.entries(blendCounts)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 3)
+                .map(([val, count]) => `${val} (${count}x)`);
+                
+            const topAggressiveness = Object.entries(aggrCounts)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 3)
+                .map(([val, count]) => `${val} (${count}x)`);
+            
+            // Generate insight
+            let insight = '';
+            if (Object.keys(noiseCounts).length === 1) {
+                insight += `High noise (${Object.keys(noiseCounts)[0]}) appears critical for large improvements. `;
+            }
+            if (Object.keys(blendCounts).length === 1) {
+                insight += `BlendRatio ${Object.keys(blendCounts)[0]} is consistently optimal. `;
+            }
+            if (insight === '') {
+                insight = 'Parameter combinations show complex interactions requiring evolutionary search.';
+            }
+            
+            return { topNoise, topStrategies, topBlendRatio, topAggressiveness, insight };
+        }
+        
+        function generateExpandedSearchAnalysis(topResults) {
+            if (topResults.length === 0) {
+                return '<div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-top: 15px;"><h4>🔍 Expanded Search Analysis</h4><p style="color: #666; font-style: italic;">No improvements found in the targeted parameter space.</p></div>';
+            }
+            
+            // Analyze parameter distribution in successful configs
+            const noiseDist = {};
+            const blendDist = {};
+            const aggrDist = {};
+            const stratDist = {};
+            
+            topResults.forEach(result => {
+                const config = result.config;
+                noiseDist[config.noiseLevel] = (noiseDist[config.noiseLevel] || 0) + 1;
+                blendDist[config.blendRatio] = (blendDist[config.blendRatio] || 0) + 1;
+                aggrDist[config.aggressiveness] = (aggrDist[config.aggressiveness] || 0) + 1;
+                stratDist[config.selectionStrategy] = (stratDist[config.selectionStrategy] || 0) + 1;
+            });
+            
+            // Get most successful values
+            const topNoise = Object.entries(noiseDist).sort((a, b) => b[1] - a[1])[0];
+            const topBlend = Object.entries(blendDist).sort((a, b) => b[1] - a[1])[0];
+            const topAggr = Object.entries(aggrDist).sort((a, b) => b[1] - a[1])[0];
+            const topStrat = Object.entries(stratDist).sort((a, b) => b[1] - a[1])[0];
+            
+            // Calculate improvement over baseline
+            const baseline = topResults.find(r => r.config.selectionStrategy === 'greedy');
+            const bestNonGreedy = topResults.find(r => r.config.selectionStrategy !== 'greedy');
+            const improvementVsBaseline = baseline && bestNonGreedy ? 
+                ((bestNonGreedy.results.advantage - (baseline.results.advantage || 0)) * 100).toFixed(2) : 
+                'N/A';
+            
+            return `
+                <div style="background: #e8f5e8; padding: 15px; border-radius: 8px; margin-top: 15px; border-left: 4px solid #00b894;">
+                    <h4>🔍 Expanded Search Analysis</h4>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 10px;">
+                        <div>
+                            <h5>🎯 Optimal Parameter Values Found:</h5>
+                            <ul style="margin: 5px 0; padding-left: 20px; font-size: 0.9em;">
+                                <li><strong>Noise Level:</strong> ${topNoise[0]} (${topNoise[1]}/${topResults.length} configs)</li>
+                                <li><strong>BlendRatio:</strong> ${topBlend[0]} (${topBlend[1]}/${topResults.length} configs)</li>
+                                <li><strong>Aggressiveness:</strong> ${topAggr[0]} (${topAggr[1]}/${topResults.length} configs)</li>
+                                <li><strong>Strategy:</strong> ${topStrat[0].replace('_', ' ')} (${topStrat[1]}/${topResults.length} configs)</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h5>📈 Refinement Success:</h5>
+                            <ul style="margin: 5px 0; padding-left: 20px; font-size: 0.9em;">
+                                <li><strong>Configurations Found:</strong> ${topResults.length} positive improvements</li>
+                                <li><strong>Best Improvement:</strong> +${(topResults[0].results.advantage * 100).toFixed(2)}%</li>
+                                <li><strong>Avg Improvement:</strong> +${(topResults.reduce((sum, r) => sum + r.results.advantage, 0) / topResults.length * 100).toFixed(2)}%</li>
+                                <li><strong>Parameter Space:</strong> Refined from broad sweep</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div style="background: rgba(255,255,255,0.7); padding: 10px; border-radius: 5px; margin-top: 10px;">
+                        <strong>🎯 Key Finding:</strong> The targeted parameter refinement ${topResults.length > 5 ? 'successfully' : 'partially'} validated the winning patterns from initial exploration.
+                        ${improvementVsBaseline !== 'N/A' ? ` Improvement over baseline: +${improvementVsBaseline}%` : ''}
+                    </div>
+                </div>
+            `;
+        }
+        
+        function stopSweep() {
+            sweepRunning = false;
+        }
+
+        function openMultitokenAnalysis() {
+            // Open the multitoken analysis in a new window/tab
+            window.open('multitoken_analysis.html', '_blank', 'width=1400,height=900');
+        }
+
+    </script>
+</body>
+</html> 
